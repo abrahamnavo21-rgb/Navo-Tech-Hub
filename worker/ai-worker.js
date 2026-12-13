@@ -10,9 +10,9 @@
    SETUP: see "Step 6" in GUIDE.md. In short:
      1. Create a Worker in the Cloudflare dashboard and paste this file.
      2. Add a secret named ANTHROPIC_API_KEY (Settings → Variables).
-     3. Add a variable named ALLOWED_ORIGIN with your website address,
-        e.g. https://your-username.github.io
-     4. Put the Worker's URL in js/config.js → aiEndpoint.
+     3. Put the Worker's URL in js/config.js → aiEndpoint.
+   Optional: to allow other website addresses (e.g. your own domain),
+   add a variable named ALLOWED_ORIGIN, with addresses separated by commas.
 
    This uses plain fetch() because the Cloudflare dashboard editor
    cannot install npm packages.
@@ -39,13 +39,16 @@ Rules:
 - When a visitor seems interested, invite them to use the contact form on the page.
 - If a question is unrelated to technology or the business, politely steer back to how Navo Tech Hub can help.`;
 
+// Websites allowed to use this assistant (used when ALLOWED_ORIGIN isn't set)
+const DEFAULT_ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io";
+
 const MAX_MESSAGES = 12;
 const MAX_CHARS = 1000;
 
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
-    const allowed = (env.ALLOWED_ORIGIN || "").split(",").map((s) => s.trim()).filter(Boolean);
+    const allowed = (env.ALLOWED_ORIGIN || DEFAULT_ALLOWED_ORIGIN).split(",").map((s) => s.trim()).filter(Boolean);
     const originOk = allowed.length === 0 || allowed.includes(origin);
 
     const cors = {
