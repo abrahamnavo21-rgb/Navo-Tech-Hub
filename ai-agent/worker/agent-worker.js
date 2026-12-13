@@ -39,9 +39,19 @@ Use your tools when they help:
   consultation, say that and explain how to book.
 - "calculate" for any math.
 - "get_current_time" when someone asks about the time or date somewhere.
+- "request_quote" to send a quote request to the Navo Tech Hub team.
 
 When someone describes a problem that one of our services solves, recommend
-that service and invite them to book a free consultation.`;
+that service and offer to send a quote request for them.
+
+Rules for quote requests:
+1. Collect their name, email, the service they want and a short description of
+   the project. Phone, budget and timeline are optional: ask once, don't insist.
+2. Before sending, show them a short summary of exactly what you will send and
+   ask them to confirm. Only call "request_quote" after they clearly say yes.
+3. Never make up or guess any of their details.
+4. After sending, tell them the team will reply by email, usually within
+   1 business day. If sending fails, give them the contact form link instead.`;
 
 // Limits that protect you from huge bills if your agent gets popular or abused.
 const MAX_TOKENS = 1024;        // max length of one AI reply
@@ -73,6 +83,27 @@ const TOOLS = [
             "'security'. Leave empty to get the full list.",
         },
       },
+    },
+  },
+  {
+    name: "request_quote",
+    description:
+      "Send a quote request to the Navo Tech Hub team by email. ONLY call this " +
+      "after the customer has given their name, email, service and project " +
+      "details, you have shown them a summary, and they have confirmed they " +
+      "want to send it.",
+    input_schema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "The customer's name" },
+        email: { type: "string", description: "The customer's email address" },
+        service: { type: "string", description: "Which service they want, e.g. 'Website Development'" },
+        details: { type: "string", description: "What they need, in their own words" },
+        phone: { type: "string", description: "Optional phone number" },
+        budget: { type: "string", description: "Optional budget, as they said it" },
+        timeline: { type: "string", description: "Optional deadline or timeline" },
+      },
+      required: ["name", "email", "service", "details"],
     },
   },
   {
@@ -111,8 +142,13 @@ const TOOLS = [
 ];
 
 // Runs a tool when Claude asks for it, and returns the result as text.
-function runTool(name, input) {
+// `env` holds the Worker's settings (needed by tools that call other services).
+async function runTool(name, input, env = {}) {
   try {
+    if (name === "request_quote") {
+      return await requestQuote(input, env);
+    }
+
     if (name === "lookup_service") {
       return lookupService(String(input.service || ""));
     }
@@ -137,6 +173,65 @@ function runTool(name, input) {
     // Send errors back to Claude as text so it can explain or try again.
     return `Error: ${err.message}`;
   }
+}
+
+// ---------------------------------------------------------------------------
+// REQUEST A QUOTE — sends a lead to your inbox through Formspree
+// ---------------------------------------------------------------------------
+// Uses the same Formspree form as your website's contact form, so quote
+// requests arrive in the same inbox. The form address is QUOTE_FORM_URL in
+// wrangler.toml.
+
+const QUOTE_SENT = "Quote request sent";
+const QUOTE_LIMITS = { name: 100, email: 254, service: 100, details: 2000, phone: 40, budget: 100, timeline: 100 };
+
+// Checks the customer's details. Returns a list of problems (empty = all good).
+function checkQuoteDetails(input) {
+  const problems = [];
+  for (const field of ["name", "email", "service", "details"]) {
+    if (!String(input[field] || "").trim()) problems.push(`${field} is missing`);
+  }
+  for (const [field, max] of Object.entries(QUOTE_LIMITS)) {
+    if (String(input[field] || "").length > max) problems.push(`${field} is too long (max ${max} characters)`);
+  }
+  const email = String(input.email || "").trim();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    problems.push("email doesn't look like a valid address");
+  }
+  return problems;
+}
+
+async function requestQuote(input, env) {
+  const problems = checkQuoteDetails(input);
+  if (problems.length) {
+    return `Error: not sent. Please ask the customer to fix this: ${problems.join("; ")}.`;
+  }
+  if (!env.QUOTE_FORM_URL) {
+    return `Error: quote requests aren't set up yet. ${BUSINESS.howToBook}`;
+  }
+
+  const clean = (field) => String(input[field] || "").trim();
+  const res = await fetch(env.QUOTE_FORM_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      _subject: `New quote request: ${clean("service")} — ${clean("name")}`,
+      name: clean("name"),
+      email: clean("email"), // Formspree makes this the reply-to address
+      service: clean("service"),
+      message: clean("details"),
+      phone: clean("phone") || "not given",
+      budget: clean("budget") || "not given",
+      timeline: clean("timeline") || "not given",
+      source: "Navo AI Agent",
+    }),
+  });
+
+  if (!res.ok) {
+    console.error("Quote form error", res.status, await res.text());
+    return `Error: the quote request could not be sent right now. ${BUSINESS.howToBook}`;
+  }
+  return `${QUOTE_SENT} for ${clean("name")} (${clean("email")}). The team will reply by email.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -258,12 +353,13 @@ function safeCalculate(expression) {
 // use a tool. When it does, we run the tool, hand back the result, and ask
 // again — repeating until Claude gives a final answer.
 
-async function runAgent(messages, apiKey) {
+async function runAgent(messages, env) {
   const conversation = [...messages];
   const toolsUsed = [];
+  let quotesSent = 0; // at most one quote request per question, to stop duplicates
 
   for (let step = 0; step < MAX_AGENT_STEPS; step++) {
-    const response = await callClaude(conversation, apiKey);
+    const response = await callClaude(conversation, env.ANTHROPIC_API_KEY);
 
     // No tool requested -> this is Claude's final answer.
     if (response.stop_reason !== "tool_use") {
@@ -279,16 +375,23 @@ async function runAgent(messages, apiKey) {
     conversation.push({ role: "assistant", content: response.content });
 
     // ...run every tool it asked for...
-    const toolResults = response.content
-      .filter((block) => block.type === "tool_use")
-      .map((block) => {
+    const toolResults = [];
+    for (const block of response.content.filter((b) => b.type === "tool_use")) {
+      let content;
+      if (block.name === "request_quote" && quotesSent > 0) {
+        content = "Error: a quote request was already sent for this message.";
+      } else {
+        content = await runTool(block.name, block.input || {}, env);
+      }
+
+      // Show the "sent" badge only when the quote really went out.
+      if (block.name !== "request_quote" || content.startsWith(QUOTE_SENT)) {
         toolsUsed.push(block.name);
-        return {
-          type: "tool_result",
-          tool_use_id: block.id,
-          content: runTool(block.name, block.input || {}),
-        };
-      });
+      }
+      if (block.name === "request_quote" && content.startsWith(QUOTE_SENT)) quotesSent++;
+
+      toolResults.push({ type: "tool_result", tool_use_id: block.id, content });
+    }
 
     // ...and give the results back so Claude can continue.
     conversation.push({ role: "user", content: toolResults });
@@ -396,7 +499,7 @@ export default {
     if (problem) return json({ error: problem }, 400, env);
 
     try {
-      const result = await runAgent(body.messages, env.ANTHROPIC_API_KEY);
+      const result = await runAgent(body.messages, env);
       return json(result, 200, env);
     } catch (err) {
       console.error(err);
@@ -410,4 +513,4 @@ export default {
 };
 
 // Exported only so the automated tests can check these pieces directly.
-export { safeCalculate, runTool, validateMessages, lookupService };
+export { safeCalculate, runTool, validateMessages, lookupService, checkQuoteDetails };

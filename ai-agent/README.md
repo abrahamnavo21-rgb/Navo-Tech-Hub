@@ -2,8 +2,8 @@
 
 A free AI agent anyone in the world can use through a web link. It's a real
 **agent**, not just a chatbot: Claude can decide to use **tools** to answer
-questions — a Navo Tech Hub service and price lookup, an exact calculator,
-and a world clock.
+questions or take actions — look up Navo Tech Hub's services and prices,
+send a quote request to your inbox, do exact math, and tell the time anywhere.
 
 ```
  Visitor's browser          Cloudflare (300+ cities)           Anthropic
@@ -84,6 +84,30 @@ startingPrice: "$400",
 
 The agent is told never to invent a price, so it only quotes what you write
 there. Run `npx wrangler deploy` after any change.
+
+---
+
+## Quote requests (leads in your inbox)
+
+When a visitor wants a quote, Navo collects their name, email, the service and
+their project details. It shows them a summary and asks them to confirm, and
+only then sends the request. It arrives in your email through
+the **same Formspree form as your website's contact form**, with the subject
+"New quote request: <service> — <name>". Hit Reply to answer the customer
+directly.
+
+- The form address is `QUOTE_FORM_URL` in `worker/wrangler.toml`.
+- Bad details (missing name, invalid email, very long text) are never sent;
+  Navo asks the visitor to fix them.
+- At most one request is sent per message, so visitors can't flood your inbox
+  by repeating themselves.
+
+**If quote requests don't arrive,** check your form on formspree.io:
+under Settings, turn off **reCAPTCHA** and **Restrict to domain**. The agent sends from Cloudflare's servers,
+not from your website, so those settings can block it. Formspree's own spam filter still protects you.
+
+**Test it once after you deploy:** ask Navo for a quote with your own email
+address and check your inbox.
 
 ---
 

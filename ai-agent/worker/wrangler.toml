@@ -10,5 +10,9 @@ compatibility_date = "2026-01-01"
 # ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io"
 ALLOWED_ORIGIN = "*"
 
+# Where quote requests are sent: the same Formspree form as the website's
+# contact form, so they arrive in the same inbox.
+QUOTE_FORM_URL = "https://formspree.io/f/maejoozo"
+
 # Your API key is NOT stored here. Add it as a secret instead:
 #   npx wrangler secret put ANTHROPIC_API_KEY

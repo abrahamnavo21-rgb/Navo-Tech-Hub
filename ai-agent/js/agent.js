@@ -15,6 +15,7 @@
   const MAX_HISTORY = 20; // matches the Worker's limit
   const TOOL_LABELS = {
     lookup_service: "📋 Checked our services",
+    request_quote: "📨 Quote request sent to Navo Tech Hub",
     calculate: "🧮 Used calculator",
     get_current_time: "🕒 Checked the time",
   };

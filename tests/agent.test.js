@@ -55,11 +55,11 @@ test("calculator refuses code and bad input instead of running it", async () => 
 
 test("tools return readable results and errors", async () => {
   const { runTool } = await loadAgent();
-  assert.strictEqual(runTool("calculate", { expression: "6 * 7" }), "Result: 42");
-  assert.match(runTool("get_current_time", { timezone: "Asia/Tokyo" }), /Current time in Asia\/Tokyo/);
-  assert.match(runTool("get_current_time", {}), /Current time in UTC/);
-  assert.match(runTool("get_current_time", { timezone: "Not/AZone" }), /^Error/);
-  assert.match(runTool("hack_the_planet", {}), /unknown tool/);
+  assert.strictEqual(await runTool("calculate", { expression: "6 * 7" }), "Result: 42");
+  assert.match(await runTool("get_current_time", { timezone: "Asia/Tokyo" }), /Current time in Asia\/Tokyo/);
+  assert.match(await runTool("get_current_time", {}), /Current time in UTC/);
+  assert.match(await runTool("get_current_time", { timezone: "Not/AZone" }), /^Error/);
+  assert.match(await runTool("hack_the_planet", {}), /unknown tool/);
 });
 
 // ---- Input checks --------------------------------------------------------
@@ -232,4 +232,119 @@ test("the agent offers lookup_service to Claude and runs it", async () => {
   } finally {
     fake.restore();
   }
+});
+
+// ---- Custom tool: request_quote ------------------------------------------
+
+const FORM_URL = "https://formspree.test/f/abc";
+const quoteEnv = { ...env, QUOTE_FORM_URL: FORM_URL };
+const goodQuote = {
+  name: "Ama Mensah", email: "ama@shop.com", service: "Website Development",
+  details: "A website for my bakery with online orders", budget: "$500",
+};
+
+// A fake internet: Claude answers in order, and the quote form answers with `formStatus`.
+function withFakeServices(claudeResponses, formStatus = 200) {
+  const claudeCalls = [];
+  const formCalls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (url === FORM_URL) {
+      formCalls.push(JSON.parse(init.body));
+      return new Response(JSON.stringify({ ok: formStatus === 200 }), { status: formStatus });
+    }
+    claudeCalls.push(JSON.parse(init.body));
+    return new Response(JSON.stringify(claudeResponses[claudeCalls.length - 1]), { status: 200 });
+  };
+  return { claudeCalls, formCalls, restore: () => { globalThis.fetch = realFetch; } };
+}
+
+const quoteCall = (input, id = "q1") => ({
+  stop_reason: "tool_use",
+  content: [{ type: "tool_use", id, name: "request_quote", input }],
+});
+const finalText = (text) => ({ stop_reason: "end_turn", content: [{ type: "text", text }] });
+
+test("request_quote checks the customer's details", async () => {
+  const { checkQuoteDetails } = await loadAgent();
+  assert.deepStrictEqual(checkQuoteDetails(goodQuote), []);
+  assert.ok(checkQuoteDetails({ ...goodQuote, name: " " }).some((p) => /name is missing/.test(p)));
+  for (const bad of ["ama", "ama@", "ama@shop", "a b@shop.com", "@shop.com"]) {
+    assert.ok(checkQuoteDetails({ ...goodQuote, email: bad }).some((p) => /valid address/.test(p)), bad);
+  }
+  assert.ok(checkQuoteDetails({ ...goodQuote, details: "x".repeat(2001) }).some((p) => /too long/.test(p)));
+});
+
+test("request_quote sends the lead to the form, then the agent confirms", async () => {
+  const { default: worker } = await loadAgent();
+  const fake = withFakeServices([quoteCall(goodQuote), finalText("Sent! The team will email you.")]);
+  try {
+    const res = await worker.fetch(chatRequest([{ role: "user", content: "yes, send it" }]), quoteEnv);
+    const data = await res.json();
+    assert.deepStrictEqual(data.toolsUsed, ["request_quote"]);
+    assert.strictEqual(fake.formCalls.length, 1);
+    const lead = fake.formCalls[0];
+    assert.strictEqual(lead.email, "ama@shop.com");
+    assert.strictEqual(lead.message, goodQuote.details);
+    assert.strictEqual(lead.budget, "$500");
+    assert.strictEqual(lead.timeline, "not given");
+    assert.strictEqual(lead.source, "Navo AI Agent");
+    assert.match(lead._subject, /Website Development — Ama Mensah/);
+    assert.match(fake.claudeCalls[1].messages.at(-1).content[0].content, /^Quote request sent/);
+    assert.match(fake.claudeCalls[0].system, /ask them to confirm/);
+  } finally {
+    fake.restore();
+  }
+});
+
+test("request_quote does not send bad details and tells Claude what to fix", async () => {
+  const { default: worker } = await loadAgent();
+  const fake = withFakeServices([quoteCall({ ...goodQuote, email: "ama-at-shop" }), finalText("What's your email?")]);
+  try {
+    const data = await (await worker.fetch(chatRequest([{ role: "user", content: "send" }]), quoteEnv)).json();
+    assert.strictEqual(fake.formCalls.length, 0, "nothing sent");
+    assert.deepStrictEqual(data.toolsUsed, [], "no 'sent' badge");
+    assert.match(fake.claudeCalls[1].messages.at(-1).content[0].content, /valid address/);
+  } finally {
+    fake.restore();
+  }
+});
+
+test("request_quote failure gives the contact link and no 'sent' badge", async () => {
+  const { default: worker } = await loadAgent();
+  const fake = withFakeServices([quoteCall(goodQuote), finalText("Sorry, please use the form.")], 500);
+  const realError = console.error;
+  console.error = () => {};
+  try {
+    const data = await (await worker.fetch(chatRequest([{ role: "user", content: "send" }]), quoteEnv)).json();
+    assert.deepStrictEqual(data.toolsUsed, []);
+    assert.match(fake.claudeCalls[1].messages.at(-1).content[0].content, /could not be sent.*#contact/);
+  } finally {
+    console.error = realError;
+    fake.restore();
+  }
+});
+
+test("request_quote sends at most one request per message", async () => {
+  const { default: worker } = await loadAgent();
+  const twice = {
+    stop_reason: "tool_use",
+    content: [
+      { type: "tool_use", id: "a", name: "request_quote", input: goodQuote },
+      { type: "tool_use", id: "b", name: "request_quote", input: goodQuote },
+    ],
+  };
+  const fake = withFakeServices([twice, quoteCall(goodQuote, "c"), finalText("Done.")]);
+  try {
+    const data = await (await worker.fetch(chatRequest([{ role: "user", content: "send" }]), quoteEnv)).json();
+    assert.strictEqual(fake.formCalls.length, 1);
+    assert.deepStrictEqual(data.toolsUsed, ["request_quote"]);
+  } finally {
+    fake.restore();
+  }
+});
+
+test("request_quote explains when the form isn't set up", async () => {
+  const { runTool } = await loadAgent();
+  assert.match(await runTool("request_quote", goodQuote, {}), /aren't set up yet.*#contact/);
 });
