@@ -1,1 +1,39 @@
-# Navo-Tech-Hub
+# Navo Tech Hub
+
+A professional business website with an AI chat assistant. Plain HTML, CSS and
+JavaScript, ready to host for free on GitHub Pages.
+
+**New here? Read [GUIDE.md](GUIDE.md) for step-by-step instructions.**
+
+## Features
+- Responsive design (desktop, tablet, phone) with an accessible mobile menu
+- Sections: hero, services, how it works, about, FAQ, contact
+- AI chat assistant:
+  - works instantly with built-in answers (no setup)
+  - optional real AI (Claude) through a free Cloudflare Worker that keeps the API key secret
+  - automatic fallback to built-in answers if the AI is unavailable
+- Contact form: opens the visitor's email app, or sends via Formspree if configured
+- SEO meta tags and a favicon
+- 14 automated tests (browser tests for the site, unit tests for the AI connector)
+
+## Quick start
+| Task | How |
+|---|---|
+| Change business details and chatbot answers | Edit `js/config.js` |
+| Change page text | Edit `index.html` |
+| Change colors | Edit the top of `css/styles.css` |
+| Preview locally | `npm start`, or open `index.html` in a browser |
+| Run tests | `npm install && npx playwright install chromium && npm test` |
+| Publish | Settings → Pages → Deploy from branch `main` / root |
+
+## Project structure
+```
+index.html            page content
+css/styles.css        design
+js/config.js          business settings + chatbot knowledge
+js/main.js            menu, contact form
+js/chatbot.js         chat widget
+worker/ai-worker.js   optional Cloudflare Worker for Claude AI
+tests/                automated tests
+assets/favicon.svg    browser tab icon
+```
