@@ -168,3 +168,68 @@ test("handles CORS, wrong methods, and a missing key", async () => {
   const noKey = await worker.fetch(chatRequest([{ role: "user", content: "hi" }]), {});
   assert.strictEqual(noKey.status, 500);
 });
+
+// ---- Custom tool: lookup_service -----------------------------------------
+
+test("lookup_service finds the right service for what the customer asks", async () => {
+  const { lookupService } = await loadAgent();
+  assert.match(lookupService("I need a website for my shop"), /Website Development/);
+  assert.match(lookupService("can you build a chatbot?"), /AI Automation/);
+  assert.match(lookupService("worried about a virus"), /IT Support & Security/);
+  assert.match(lookupService("team workshop"), /AI Training/);
+  // A word inside another word must not count ("it" is inside "website").
+  assert.doesNotMatch(lookupService("website"), /IT Support/);
+});
+
+test("lookup_service lists everything when nothing matches", async () => {
+  const { lookupService } = await loadAgent();
+  for (const q of ["", "pizza delivery"]) {
+    const out = lookupService(q);
+    assert.match(out, /All Navo Tech Hub services/);
+    for (const name of ["AI Automation", "Website Development", "Data & Analytics",
+      "Cloud Solutions", "IT Support & Security", "AI Training"]) {
+      assert.ok(out.includes(name), `${name} listed for "${q}"`);
+    }
+  }
+});
+
+test("lookup_service never invents prices and always says how to book", async () => {
+  const { lookupService } = await loadAgent();
+  const out = lookupService("");
+  assert.doesNotMatch(out, /\$\d/, "no made-up prices while startingPrice is empty");
+  assert.match(out, /fixed quote after a free consultation/);
+  assert.match(out, /How to book: .*#contact/);
+});
+
+test("lookup_service quotes a starting price once the owner sets one", async () => {
+  const { lookupService } = await loadAgent();
+  const { SERVICES } = await import(pathToFileURL(path.join(__dirname, "..", "ai-agent", "worker", "services.js")).href);
+  const site = SERVICES.find((s) => s.id === "websites");
+  const original = site.startingPrice;
+  site.startingPrice = "$400";
+  try {
+    assert.match(lookupService("website"), /starting from \$400/);
+  } finally {
+    site.startingPrice = original;
+  }
+});
+
+test("the agent offers lookup_service to Claude and runs it", async () => {
+  const { default: worker } = await loadAgent();
+  const fake = withFakeClaude([
+    { body: { stop_reason: "tool_use",
+      content: [{ type: "tool_use", id: "s1", name: "lookup_service", input: { service: "website" } }] } },
+    { body: { stop_reason: "end_turn", content: [{ type: "text", text: "We build websites!" }] } },
+  ]);
+  try {
+    const res = await worker.fetch(chatRequest([{ role: "user", content: "do you make websites?" }]), env);
+    const data = await res.json();
+    assert.deepStrictEqual(data.toolsUsed, ["lookup_service"]);
+    assert.ok(fake.calls[0].tools.some((t) => t.name === "lookup_service"));
+    assert.match(fake.calls[0].system, /Never invent a price/);
+    const result = fake.calls[1].messages.at(-1).content[0].content;
+    assert.match(result, /Website Development/);
+  } finally {
+    fake.restore();
+  }
+});

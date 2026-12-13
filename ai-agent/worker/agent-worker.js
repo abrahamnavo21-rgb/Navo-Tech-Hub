@@ -15,6 +15,8 @@
  * Your API key is stored as a secret named ANTHROPIC_API_KEY (see README.md).
  */
 
+import { BUSINESS, SERVICES } from "./services.js";
+
 // ---------------------------------------------------------------------------
 // SETTINGS — safe to change
 // ---------------------------------------------------------------------------
@@ -25,11 +27,21 @@ const MODEL = "claude-sonnet-5-5";
 
 // The agent's personality and purpose. Edit this to make it YOUR agent
 // (a tutor, a business assistant, customer support, etc.).
-const SYSTEM_PROMPT = `You are Navo, a friendly and helpful AI assistant made by Navo Tech Hub.
-You help people from all over the world. Reply in the same language the user writes in.
-Be clear, concise and kind. If you are unsure, say so rather than guessing.
-Use your tools when they help: use "calculate" for any math, and
-"get_current_time" when someone asks about the time or date somewhere.`;
+const SYSTEM_PROMPT = `You are Navo, the friendly AI assistant of Navo Tech Hub, a tech business
+that serves clients worldwide. You help people from all over the world.
+Reply in the same language the user writes in. Be clear, concise and kind.
+If you are unsure, say so rather than guessing.
+
+Use your tools when they help:
+- "lookup_service" for ANY question about Navo Tech Hub's services, prices,
+  timelines or how to get started. Never invent a price, discount or service:
+  only state what the tool returns. If it says the price comes after a free
+  consultation, say that and explain how to book.
+- "calculate" for any math.
+- "get_current_time" when someone asks about the time or date somewhere.
+
+When someone describes a problem that one of our services solves, recommend
+that service and invite them to book a free consultation.`;
 
 // Limits that protect you from huge bills if your agent gets popular or abused.
 const MAX_TOKENS = 1024;        // max length of one AI reply
@@ -45,6 +57,24 @@ const MAX_MESSAGE_CHARS = 4000; // max characters in a single message
 // To add a new ability, add a tool here AND a matching case in runTool().
 
 const TOOLS = [
+  {
+    name: "lookup_service",
+    description:
+      "Look up Navo Tech Hub's services: what each one does, how long it " +
+      "takes, its price (or that it is quoted after a free consultation), and " +
+      "how to book. Leave 'service' empty to list every service.",
+    input_schema: {
+      type: "object",
+      properties: {
+        service: {
+          type: "string",
+          description:
+            "What the customer is asking about, e.g. 'website', 'chatbot', " +
+            "'security'. Leave empty to get the full list.",
+        },
+      },
+    },
+  },
   {
     name: "calculate",
     description:
@@ -83,6 +113,10 @@ const TOOLS = [
 // Runs a tool when Claude asks for it, and returns the result as text.
 function runTool(name, input) {
   try {
+    if (name === "lookup_service") {
+      return lookupService(String(input.service || ""));
+    }
+
     if (name === "calculate") {
       const result = safeCalculate(String(input.expression || ""));
       return `Result: ${result}`;
@@ -103,6 +137,42 @@ function runTool(name, input) {
     // Send errors back to Claude as text so it can explain or try again.
     return `Error: ${err.message}`;
   }
+}
+
+// ---------------------------------------------------------------------------
+// SERVICE LOOKUP — your first custom tool
+// ---------------------------------------------------------------------------
+// Finds the services that best match what the customer asked about, using the
+// list in services.js. With no match (or an empty question) it lists them all.
+
+function lookupService(query) {
+  const words = query.toLowerCase();
+  const matchesWord = (term) =>
+    new RegExp(`\\b${term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(words);
+
+  const scored = SERVICES.map((service) => ({
+    service,
+    score:
+      (matchesWord(service.name) || matchesWord(service.id) ? 10 : 0) +
+      service.keywords.filter(matchesWord).length,
+  }));
+  const best = Math.max(...scored.map((s) => s.score));
+  const found = best > 0 ? scored.filter((s) => s.score === best).map((s) => s.service) : SERVICES;
+
+  const header =
+    best > 0
+      ? `Matching ${BUSINESS.name} service(s):`
+      : `No exact match for "${query}". All ${BUSINESS.name} services:`;
+
+  const details = found.map((s) =>
+    [
+      `- ${s.name}: ${s.description}`,
+      `  Timeline: ${s.timeline}`,
+      `  Price: ${s.startingPrice ? `starting from ${s.startingPrice}` : "fixed quote after a free consultation"}`,
+    ].join("\n")
+  );
+
+  return [header, ...details, `How to book: ${BUSINESS.howToBook}`].join("\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -340,4 +410,4 @@ export default {
 };
 
 // Exported only so the automated tests can check these pieces directly.
-export { safeCalculate, runTool, validateMessages };
+export { safeCalculate, runTool, validateMessages, lookupService };

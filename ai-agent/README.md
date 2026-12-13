@@ -1,8 +1,9 @@
 # Navo Global AI Agent
 
 A free AI agent anyone in the world can use through a web link. It's a real
-**agent**, not just a chatbot: Claude can decide to use **tools** — an exact
-calculator and a world clock — to answer questions.
+**agent**, not just a chatbot: Claude can decide to use **tools** to answer
+questions — a Navo Tech Hub service and price lookup, an exact calculator,
+and a world clock.
 
 ```
  Visitor's browser          Cloudflare (300+ cities)           Anthropic
@@ -68,6 +69,24 @@ Then run `npx wrangler deploy` again.
 
 ---
 
+## Your services and prices
+
+The `lookup_service` tool answers "what do you offer?" and "how much?" from
+**`worker/services.js`**. Open it to edit your services.
+
+Every service has `startingPrice: null`, so right now the agent says prices are
+a fixed quote after a free consultation, as your website does. To publish a
+starting price, change it, for example:
+
+```js
+startingPrice: "$400",
+```
+
+The agent is told never to invent a price, so it only quotes what you write
+there. Run `npx wrangler deploy` after any change.
+
+---
+
 ## Make it YOUR agent
 
 All in `worker/agent-worker.js`:
@@ -124,6 +143,7 @@ ai-agent/
   js/config.js            ← paste your Worker address here
   js/agent.js             page logic (sends messages, shows replies)
   worker/agent-worker.js  the agent: tools + agent loop (runs on Cloudflare)
+  worker/services.js      ← your services and prices
   worker/wrangler.toml    Worker settings
 tests/agent.test.js       automated tests
 ```
