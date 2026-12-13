@@ -8,8 +8,8 @@ window.SITE_CONFIG = {
 
   // ---------- Your business details ----------
   businessName: "Navo Tech Hub",
-  email: "hello@example.com",        // ← replace with your real email
-  phone: "+1 (555) 123-4567",        // ← replace with your real phone number
+  email: "abrahamnavo21@gmail.com",
+  phone: "+231 886 689 494",
   location: "Remote · Serving clients worldwide",
 
   // ---------- Contact form ----------
