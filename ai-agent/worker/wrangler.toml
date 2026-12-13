@@ -6,9 +6,8 @@ main = "agent-worker.js"
 compatibility_date = "2026-01-01"
 
 [vars]
-# Replace "*" with your site's address once it's live, for example:
-# ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io"
-ALLOWED_ORIGIN = "*"
+# Only your website may use this agent, so nobody else spends your API credit.
+ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io"
 
 # Where quote requests are sent: the same Formspree form as the website's
 # contact form, so they arrive in the same inbox.
@@ -16,7 +15,8 @@ QUOTE_FORM_URL = "https://formspree.io/f/maejoozo"
 
 # Booking storage: saves booked consultation times so nobody can double-book.
 # Create it with:  npx wrangler kv namespace create BOOKINGS
-# then remove the # from the 3 lines below and paste the id it prints.
+# (or on your phone: Cloudflare dashboard -> Storage & Databases -> KV -> Create)
+# then remove the # from the 3 lines below and paste its id.
 # [[kv_namespaces]]
 # binding = "BOOKINGS"
 # id = "paste-the-id-here"

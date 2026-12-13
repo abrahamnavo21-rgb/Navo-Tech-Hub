@@ -20,7 +20,37 @@ pay Anthropic for the AI messages people send (see "Protecting your wallet").
 
 ---
 
-## Put it online (about 15 minutes)
+## Deploy from your phone (no computer needed)
+
+GitHub deploys the agent for you: the workflow in
+`.github/workflows/deploy-agent.yml` runs the tests and deploys to Cloudflare
+whenever something in `ai-agent/worker/` changes on `main`. You set it up once
+in your phone's browser. Use "Desktop site" mode if a page is cramped.
+
+1. **Claude API key:** on console.anthropic.com, create a key under
+   **API Keys** and set a monthly limit under **Settings → Limits**.
+2. **Cloudflare:** sign up at dash.cloudflare.com, open **Workers & Pages**
+   once and pick your free `workers.dev` name if asked. Copy your
+   **Account ID** (shown on the Workers & Pages page, or in the address bar
+   after `dash.cloudflare.com/`).
+3. **Cloudflare API token:** profile icon → **My Profile → API Tokens →
+   Create Token** → use the **Edit Cloudflare Workers** template → choose your
+   account → **Create Token**, and copy it.
+4. **GitHub secrets:** in this repo, **Settings → Secrets and variables →
+   Actions → New repository secret**, add three secrets:
+   `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `ANTHROPIC_API_KEY`.
+5. **Deploy:** **Actions** tab → **Deploy AI agent** → **Run workflow**.
+   When it's green, open the run and find the `https://navo-global-agent…workers.dev`
+   address in the "Deploy to Cloudflare" step.
+6. **Connect the page:** edit `ai-agent/js/config.js` on GitHub (pencil
+   icon), paste that address into `workerUrl`, and commit to `main`.
+
+After that, editing `booking.js` or `services.js` on GitHub redeploys the
+agent automatically.
+
+---
+
+## Put it online from a computer (about 15 minutes)
 
 You need: a free [Cloudflare account](https://dash.cloudflare.com/sign-up),
 an Anthropic API key from [console.anthropic.com](https://console.anthropic.com),
@@ -57,16 +87,12 @@ https://abrahamnavo21-rgb.github.io/Navo-Tech-Hub/ai-agent/
 
 Send that link to anyone, anywhere. 🌍
 
-### Step 4 — Lock it to your site (important)
+### Step 4 — Only your site can use it
 
-Right now any website could use your Worker (and your money). In
-`worker/wrangler.toml`, change:
-
-```toml
-ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io"
-```
-
-Then run `npx wrangler deploy` again.
+`worker/wrangler.toml` already sets
+`ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io"`, so other websites
+can't use your Worker (or your money). If you move to your own domain, change it
+and deploy again.
 
 ---
 
