@@ -17,7 +17,7 @@ window.SITE_CONFIG = {
   // For a proper form that sends messages to your inbox for free,
   // create a form at https://formspree.io and paste its URL here,
   // for example: "https://formspree.io/f/abcdwxyz"
-  formEndpoint: "",
+  formEndpoint: "https://formspree.io/f/maejoozo",
 
   // ---------- AI chat assistant ----------
   // Leave empty ("") to use the built-in answers below (free, no setup).
