@@ -84,6 +84,18 @@ test("hides API errors from visitors", async () => {
   } finally { fake.restore(); console.log = log; }
 });
 
+test("allows the Navo website by default, without extra settings", async () => {
+  const worker = await loadWorker();
+  const fake = withFakeApi({ stop_reason: "end_turn", content: [{ type: "text", text: "ok" }] });
+  try {
+    const keyOnly = { ANTHROPIC_API_KEY: "test-key" };
+    const good = await worker.fetch(chatRequest([{ role: "user", content: "hi" }], "https://abrahamnavo21-rgb.github.io"), keyOnly);
+    assert.strictEqual(good.status, 200);
+    const bad = await worker.fetch(chatRequest([{ role: "user", content: "hi" }], "https://evil.example"), keyOnly);
+    assert.strictEqual(bad.status, 403);
+  } finally { fake.restore(); }
+});
+
 test("refuses bad input", async () => {
   const worker = await loadWorker();
   const res = await worker.fetch(chatRequest([]), env);

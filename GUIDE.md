@@ -130,10 +130,9 @@ The Worker keeps the key hidden on Cloudflare's servers.
 3. Click **Edit code**. Delete everything in the editor, then paste the whole
    contents of `worker/ai-worker.js` from your repository. Click **Deploy**.
 4. Go back to the Worker → **Settings** → **Variables and Secrets** → **Add**:
-   - Type **Secret**, name `ANTHROPIC_API_KEY`, value: your `sk-ant-...` key.
-   - Type **Text**, name `ALLOWED_ORIGIN`, value: `https://YOUR-USERNAME.github.io`
-     (just the start of your site address, no `/Navo-Tech-Hub` at the end).
-   Click **Deploy** to save.
+   type **Secret**, name `ANTHROPIC_API_KEY`, value: your `sk-ant-...` key.
+   Click **Deploy** to save. (Your website address is already built into the
+   code, so only your own site can use the assistant.)
 5. Copy your Worker's address, shown on its page, e.g.
    `https://navo-ai.your-name.workers.dev`.
 
@@ -158,8 +157,9 @@ services, so the AI doesn't describe things you don't offer.
 Buy a domain (e.g. `navotechhub.com`) from any registrar (~$10–15/year).
 Then in GitHub: **Settings → Pages → Custom domain**, type your domain and
 follow GitHub's instructions for the DNS settings. HTTPS is free and automatic.
-Remember to add the new address to `ALLOWED_ORIGIN` in your Worker,
-separated by a comma.
+Then, in your Worker's settings, add a **Text** variable named `ALLOWED_ORIGIN`
+with both addresses separated by a comma, e.g.
+`https://abrahamnavo21-rgb.github.io,https://navotechhub.com`.
 
 ---
 
