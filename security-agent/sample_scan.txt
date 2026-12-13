@@ -1,0 +1,16 @@
+Nmap scan report for testlab.local (127.0.0.1)
+Host is up (0.00020s latency).
+
+PORT     STATE SERVICE   VERSION
+21/tcp   open  ftp       vsftpd 2.3.4
+22/tcp   open  ssh       OpenSSH 5.3 (protocol 2.0)
+80/tcp   open  http      Apache httpd 2.2.8
+3306/tcp open  mysql     MySQL 5.0.51a
+
+--- Web scan (OWASP ZAP) ---
+[High]   SQL Injection - parameter "id" on /products.php reflects database errors
+[High]   Cross-Site Scripting (Reflected) - /search.php "q" parameter not escaped
+[Medium] Missing security headers: no Content-Security-Policy, no X-Frame-Options
+[Medium] Cookie set without HttpOnly flag on /login
+[Low]    Server version disclosed in HTTP response headers
+[Low]    Directory listing enabled on /uploads/

@@ -1,0 +1,25 @@
+# Cloudflare Worker settings for the Global AI Agent.
+# Deploy with:  npx wrangler deploy   (run inside this worker/ folder)
+
+name = "navo-global-agent"
+main = "agent-worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Replace "*" with your site's address once it's live, for example:
+# ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io"
+ALLOWED_ORIGIN = "*"
+
+# Where quote requests are sent: the same Formspree form as the website's
+# contact form, so they arrive in the same inbox.
+QUOTE_FORM_URL = "https://formspree.io/f/maejoozo"
+
+# Booking storage: saves booked consultation times so nobody can double-book.
+# Create it with:  npx wrangler kv namespace create BOOKINGS
+# then remove the # from the 3 lines below and paste the id it prints.
+# [[kv_namespaces]]
+# binding = "BOOKINGS"
+# id = "paste-the-id-here"
+
+# Your API key is NOT stored here. Add it as a secret instead:
+#   npx wrangler secret put ANTHROPIC_API_KEY
