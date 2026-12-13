@@ -1,0 +1,14 @@
+# Cloudflare Worker settings for the Global AI Agent.
+# Deploy with:  npx wrangler deploy   (run inside this worker/ folder)
+
+name = "navo-global-agent"
+main = "agent-worker.js"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Replace "*" with your site's address once it's live, for example:
+# ALLOWED_ORIGIN = "https://abrahamnavo21-rgb.github.io"
+ALLOWED_ORIGIN = "*"
+
+# Your API key is NOT stored here. Add it as a secret instead:
+#   npx wrangler secret put ANTHROPIC_API_KEY

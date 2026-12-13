@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navo AI Agent — by Navo Tech Hub</title>
+  <meta name="description" content="Navo, a free AI agent from Navo Tech Hub. Ask anything, in any language.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="app-header">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">N</span>
+        <div>
+          <h1>Navo AI Agent</h1>
+          <p class="tagline">Ask anything, in any language</p>
+        </div>
+      </div>
+      <button id="new-chat" class="ghost-btn" type="button">New chat</button>
+    </header>
+
+    <section id="chat" class="chat" aria-live="polite" aria-label="Conversation">
+      <div class="welcome" id="welcome">
+        <h2>Hi, I'm Navo 👋</h2>
+        <p>I'm an AI agent. I can answer questions, and I can use tools to do exact math and tell the time anywhere in the world.</p>
+        <div class="suggestions">
+          <button type="button" class="suggestion">What time is it in Lagos and Tokyo?</button>
+          <button type="button" class="suggestion">What's 15% of 2,480, plus 99?</button>
+          <button type="button" class="suggestion">Give me 3 ideas for a small tech business</button>
+        </div>
+      </div>
+    </section>
+
+    <form id="chat-form" class="composer">
+      <label for="message" class="visually-hidden">Your message</label>
+      <textarea id="message" rows="1" maxlength="4000" placeholder="Message Navo…" required></textarea>
+      <button id="send" type="submit" aria-label="Send message">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10.1 15 12 3.4 13.9z"/></svg>
+      </button>
+    </form>
+    <p class="footnote">Navo can make mistakes. Don't share private information.</p>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/agent.js"></script>
+</body>
+</html>
