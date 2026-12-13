@@ -1,0 +1,7 @@
+# Never commit secrets or generated reports
+.env
+*.key
+report_*.md
+__pycache__/
+venv/
+.venv/
