@@ -54,6 +54,15 @@ test("page loads with title, all sections and no errors", async () => {
   await context.close();
 });
 
+test("search engine details are valid", async () => {
+  const { page, context } = await openPage();
+  const data = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
+  assert.strictEqual(data.name, "Navo Tech Hub");
+  assert.match(await page.locator('link[rel="canonical"]').getAttribute("href"), /^https:\/\//);
+  assert.match(fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"), /<loc>https:\/\/.+<\/loc>/);
+  await context.close();
+});
+
 test("business details are filled in from config.js", async () => {
   const { page, context } = await openPage();
   const cfg = await page.evaluate(() => window.SITE_CONFIG);
