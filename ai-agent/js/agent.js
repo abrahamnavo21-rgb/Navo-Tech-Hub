@@ -16,6 +16,9 @@
   const TOOL_LABELS = {
     lookup_service: "📋 Checked our services",
     request_quote: "📨 Quote request sent to Navo Tech Hub",
+    check_availability: "📅 Checked free times",
+    book_consultation: "✅ Consultation booked",
+    consultation_request: "📅 Consultation request sent",
     calculate: "🧮 Used calculator",
     get_current_time: "🕒 Checked the time",
   };

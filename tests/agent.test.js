@@ -348,3 +348,118 @@ test("request_quote explains when the form isn't set up", async () => {
   const { runTool } = await loadAgent();
   assert.match(await runTool("request_quote", goodQuote, {}), /aren't set up yet.*#contact/);
 });
+
+// ---- Booking: scheduler ---------------------------------------------------
+
+async function loadScheduler() {
+  return import(pathToFileURL(path.join(__dirname, "..", "ai-agent", "worker", "scheduler.js")).href);
+}
+
+test("free slots follow opening hours, notice time, closed days and taken slots", async () => {
+  const { generateSlots } = await loadScheduler();
+  const settings = {
+    timezone: "Africa/Monrovia", meetingMinutes: 30, daysAhead: 7, minNoticeHours: 12,
+    weeklyHours: { 1: ["09:00-10:00"], 3: ["14:00-15:00"] }, blockedDates: ["2026-12-16"],
+  };
+  const now = Date.parse("2026-12-13T12:00:00Z"); // Sunday noon
+  assert.deepStrictEqual(generateSlots({ now, settings }), [
+    "2026-12-14T09:00:00Z", "2026-12-14T09:30:00Z", // Monday; Wednesday is blocked
+  ]);
+  // 12 hours' notice: at 21:15 Sunday, Monday 09:00 is too soon but 09:30 is fine
+  assert.deepStrictEqual(generateSlots({ now: Date.parse("2026-12-13T21:15:00Z"), settings }),
+    ["2026-12-14T09:30:00Z"]);
+  assert.deepStrictEqual(generateSlots({ now, settings, taken: new Set(["2026-12-14T09:00:00Z"]) }),
+    ["2026-12-14T09:30:00Z"]);
+});
+
+test("slots are correct in time zones with daylight saving", async () => {
+  const { generateSlots, formatSlot } = await loadScheduler();
+  const ny = { timezone: "America/New_York", meetingMinutes: 60, daysAhead: 7, minNoticeHours: 0,
+    weeklyHours: { 1: ["09:00-10:00"] }, blockedDates: [] };
+  assert.deepStrictEqual(generateSlots({ now: Date.parse("2026-12-13T00:00:00Z"), settings: ny }), ["2026-12-14T14:00:00Z"]);
+  assert.deepStrictEqual(generateSlots({ now: Date.parse("2026-07-05T00:00:00Z"), settings: ny }), ["2026-07-06T13:00:00Z"]);
+  assert.match(formatSlot("2026-12-15T09:00:00Z", "Asia/Tokyo"), /Dec 15, 6:00 PM/);
+});
+
+// ---- Booking: tools ---------------------------------------------------------
+
+// A fake Cloudflare KV store.
+function fakeKV() {
+  const data = new Map();
+  return {
+    data,
+    async get(key) { return data.get(key) ?? null; },
+    async put(key, value) { data.set(key, value); },
+    async list({ prefix }) {
+      return { keys: [...data.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true };
+    },
+  };
+}
+
+test("check_availability lists times in the visitor's time zone", async () => {
+  const { checkAvailability } = await loadAgent();
+  const out = await checkAvailability({ timezone: "Asia/Tokyo" }, {});
+  assert.match(out, /shown in Asia\/Tokyo/);
+  assert.match(out, /- \d{4}-\d\d-\d\dT\d\d:\d\d:00Z: .*GMT\+9 \(Navo Tech Hub: .*GMT\)/);
+  assert.match(await checkAvailability({ timezone: "Mars/Base" }, {}), /isn't a time zone I know/);
+  assert.match(await checkAvailability({ date: "1999-01-01" }, {}), /No free times on 1999-01-01. The next free times are/);
+});
+
+test("book_consultation emails the team, reserves the slot, and blocks double booking", async () => {
+  const { default: worker, checkAvailability } = await loadAgent();
+  const kv = fakeKV();
+  const bookEnv = { ...quoteEnv, BOOKINGS: kv };
+  const slot = (await checkAvailability({}, bookEnv)).match(/- (\S+Z):/)[1];
+  const booking = { slot, name: "Kofi", email: "kofi@mail.com", topic: "A chatbot for my hotel", timezone: "Africa/Accra" };
+  const bookCall = { stop_reason: "tool_use", content: [{ type: "tool_use", id: "b1", name: "book_consultation", input: booking }] };
+
+  const fake = withFakeServices([bookCall, finalText("Booked!"), bookCall, finalText("Taken, sorry.")]);
+  try {
+    const first = await (await worker.fetch(chatRequest([{ role: "user", content: "yes book it" }]), bookEnv)).json();
+    assert.deepStrictEqual(first.toolsUsed, ["book_consultation"]);
+    assert.strictEqual(fake.formCalls.length, 1);
+    const mail = fake.formCalls[0];
+    assert.match(mail._subject, /New consultation booking: .* — Kofi/);
+    assert.strictEqual(mail.slot_id, slot);
+    assert.match(mail.meeting_time_theirs, /\(Africa\/Accra\)/);
+    assert.match(mail.reserved, /^yes/);
+    assert.ok(kv.data.has(`slot:${slot}`), "slot saved");
+    assert.match(fake.claudeCalls[1].messages.at(-1).content[0].content, /^Consultation booked for Kofi/);
+
+    // A second visitor tries the same time: refused, nothing emailed.
+    const second = await (await worker.fetch(chatRequest([{ role: "user", content: "book it" }]), bookEnv)).json();
+    assert.deepStrictEqual(second.toolsUsed, []);
+    assert.strictEqual(fake.formCalls.length, 1);
+    assert.match(fake.claudeCalls[3].messages.at(-1).content[0].content, /no longer available/);
+    assert.ok(!(await checkAvailability({}, bookEnv)).includes(slot), "taken slot is no longer offered");
+  } finally {
+    fake.restore();
+  }
+});
+
+test("book_consultation without storage sends a request, not a confirmed booking", async () => {
+  const { runTool, checkAvailability } = await loadAgent();
+  const slot = (await checkAvailability({}, {})).match(/- (\S+Z):/)[1];
+  const fake = withFakeServices([]);
+  try {
+    const out = await runTool("book_consultation", { slot, name: "Ada", email: "ada@x.io", topic: "Website" }, quoteEnv);
+    assert.match(out, /^Consultation request sent .* not reserved yet/);
+    assert.match(fake.formCalls[0].reserved, /^no/);
+  } finally {
+    fake.restore();
+  }
+});
+
+test("book_consultation refuses made-up times and bad details", async () => {
+  const { runTool } = await loadAgent();
+  const fake = withFakeServices([]);
+  try {
+    const base = { name: "Ada", email: "ada@x.io", topic: "Website" };
+    assert.match(await runTool("book_consultation", { ...base, slot: "2026-12-20T03:00:00Z" }, quoteEnv), /no longer available/);
+    assert.match(await runTool("book_consultation", { ...base, slot: "tomorrow at 3" }, quoteEnv), /no longer available/);
+    assert.match(await runTool("book_consultation", { ...base, email: "nope", slot: "x" }, quoteEnv), /valid address/);
+    assert.strictEqual(fake.formCalls.length, 0, "nothing emailed");
+  } finally {
+    fake.restore();
+  }
+});

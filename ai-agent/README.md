@@ -3,7 +3,8 @@
 A free AI agent anyone in the world can use through a web link. It's a real
 **agent**, not just a chatbot: Claude can decide to use **tools** to answer
 questions or take actions — look up Navo Tech Hub's services and prices,
-send a quote request to your inbox, do exact math, and tell the time anywhere.
+send a quote request to your inbox, book free consultations, do exact math,
+and tell the time anywhere.
 
 ```
  Visitor's browser          Cloudflare (300+ cities)           Anthropic
@@ -111,6 +112,42 @@ address and check your inbox.
 
 ---
 
+## Booking free consultations
+
+Visitors can book a free 30-minute consultation in the chat. Navo asks where
+they are, shows free times **in their own time zone**, collects their name,
+email and topic, asks them to confirm, then books it. You get an email with the
+subject "New consultation booking: <your time> — <name>", showing the time in
+your time zone and theirs. Reply to send them a meeting link (Google Meet,
+Zoom, WhatsApp).
+
+### Set your hours
+
+Edit **`worker/booking.js`**: your time zone, meeting length, opening hours
+per weekday, how far ahead people can book, minimum notice, and days off.
+**The hours there are a starting example (weekdays, 9:00–12:00 and
+14:00–17:00 Monrovia time). Change them to when you're actually free.**
+
+### Stop double-booking (recommended, free)
+
+Without storage, a booking is a *request* that you confirm by email, and two
+people could ask for the same time. To reserve times so nobody else can take
+them, connect Cloudflare KV storage:
+
+```bash
+cd ai-agent/worker
+npx wrangler kv namespace create BOOKINGS
+```
+
+Copy the `id` it prints into `wrangler.toml` (remove the `#` from the three
+`[[kv_namespaces]]` lines), then `npx wrangler deploy`.
+
+Note: Navo doesn't read your Google Calendar, so it can't see your other
+plans. Put busy days in `blockedDates`. If you book something else into an
+open slot, just email the customer to move it.
+
+---
+
 ## Make it YOUR agent
 
 All in `worker/agent-worker.js`:
@@ -168,6 +205,8 @@ ai-agent/
   js/agent.js             page logic (sends messages, shows replies)
   worker/agent-worker.js  the agent: tools + agent loop (runs on Cloudflare)
   worker/services.js      ← your services and prices
+  worker/booking.js       ← your consultation hours
+  worker/scheduler.js     works out free times and time zones
   worker/wrangler.toml    Worker settings
 tests/agent.test.js       automated tests
 ```

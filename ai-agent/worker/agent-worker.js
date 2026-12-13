@@ -16,6 +16,10 @@
  */
 
 import { BUSINESS, SERVICES } from "./services.js";
+import { BOOKING } from "./booking.js";
+import {
+  generateSlots, takenSlots, reserveSlot, formatSlot, dateIn, isValidTimeZone,
+} from "./scheduler.js";
 
 // ---------------------------------------------------------------------------
 // SETTINGS — safe to change
@@ -40,6 +44,7 @@ Use your tools when they help:
 - "calculate" for any math.
 - "get_current_time" when someone asks about the time or date somewhere.
 - "request_quote" to send a quote request to the Navo Tech Hub team.
+- "check_availability" and "book_consultation" to book a free consultation.
 
 When someone describes a problem that one of our services solves, recommend
 that service and offer to send a quote request for them.
@@ -51,7 +56,20 @@ Rules for quote requests:
    ask them to confirm. Only call "request_quote" after they clearly say yes.
 3. Never make up or guess any of their details.
 4. After sending, tell them the team will reply by email, usually within
-   1 business day. If sending fails, give them the contact form link instead.`;
+   1 business day. If sending fails, give them the contact form link instead.
+
+Rules for booking a free consultation:
+1. Ask which city or time zone they are in, so you can show times in THEIR
+   local time. Pass it to the tools as an IANA time zone (e.g. "Asia/Tokyo").
+2. Always call "check_availability" before suggesting times. Never invent or
+   guess a time: only offer times the tool returned.
+3. Collect their name, email and what they want to discuss. Show a summary
+   with the chosen time in their time zone and ask them to confirm.
+4. Only call "book_consultation" after they clearly say yes, using the exact
+   slot ID from "check_availability".
+5. Repeat exactly what the tool says happened. If it says "booked", tell them
+   the team will email a meeting link. If it says "request sent", tell them the
+   time is requested and the team will confirm it by email.`;
 
 // Limits that protect you from huge bills if your agent gets popular or abused.
 const MAX_TOKENS = 1024;        // max length of one AI reply
@@ -107,6 +125,45 @@ const TOOLS = [
     },
   },
   {
+    name: "check_availability",
+    description:
+      "List free times for a free 30-minute consultation with Navo Tech Hub. " +
+      "Returns slot IDs plus each time in the visitor's time zone. Call this " +
+      "before offering any time.",
+    input_schema: {
+      type: "object",
+      properties: {
+        timezone: {
+          type: "string",
+          description: "The visitor's IANA time zone, e.g. 'Africa/Lagos' or 'Europe/London'",
+        },
+        date: {
+          type: "string",
+          description: "Optional day the visitor wants, as YYYY-MM-DD in THEIR time zone",
+        },
+      },
+    },
+  },
+  {
+    name: "book_consultation",
+    description:
+      "Book a free consultation slot. ONLY call this after the visitor has " +
+      "given their name, email and topic, seen a summary with the time, and " +
+      "confirmed. Use a slot ID exactly as check_availability returned it.",
+    input_schema: {
+      type: "object",
+      properties: {
+        slot: { type: "string", description: "Slot ID from check_availability, e.g. '2026-12-15T09:00:00Z'" },
+        name: { type: "string", description: "The visitor's name" },
+        email: { type: "string", description: "The visitor's email address" },
+        topic: { type: "string", description: "What they want to discuss" },
+        timezone: { type: "string", description: "The visitor's IANA time zone" },
+        phone: { type: "string", description: "Optional phone number" },
+      },
+      required: ["slot", "name", "email", "topic"],
+    },
+  },
+  {
     name: "calculate",
     description:
       "Evaluate a math expression exactly. Supports + - * / ^ and parentheses. " +
@@ -149,6 +206,14 @@ async function runTool(name, input, env = {}) {
       return await requestQuote(input, env);
     }
 
+    if (name === "check_availability") {
+      return await checkAvailability(input, env);
+    }
+
+    if (name === "book_consultation") {
+      return await bookConsultation(input, env);
+    }
+
     if (name === "lookup_service") {
       return lookupService(String(input.service || ""));
     }
@@ -185,13 +250,18 @@ async function runTool(name, input, env = {}) {
 const QUOTE_SENT = "Quote request sent";
 const QUOTE_LIMITS = { name: 100, email: 254, service: 100, details: 2000, phone: 40, budget: 100, timeline: 100 };
 
-// Checks the customer's details. Returns a list of problems (empty = all good).
 function checkQuoteDetails(input) {
+  return checkDetails(input, ["name", "email", "service", "details"], QUOTE_LIMITS);
+}
+
+// Checks a customer's details: required fields, length limits and email format.
+// Returns a list of problems (an empty list means all good).
+function checkDetails(input, required, limits) {
   const problems = [];
-  for (const field of ["name", "email", "service", "details"]) {
+  for (const field of required) {
     if (!String(input[field] || "").trim()) problems.push(`${field} is missing`);
   }
-  for (const [field, max] of Object.entries(QUOTE_LIMITS)) {
+  for (const [field, max] of Object.entries(limits)) {
     if (String(input[field] || "").length > max) problems.push(`${field} is too long (max ${max} characters)`);
   }
   const email = String(input.email || "").trim();
@@ -232,6 +302,100 @@ async function requestQuote(input, env) {
     return `Error: the quote request could not be sent right now. ${BUSINESS.howToBook}`;
   }
   return `${QUOTE_SENT} for ${clean("name")} (${clean("email")}). The team will reply by email.`;
+}
+
+// ---------------------------------------------------------------------------
+// BOOK A FREE CONSULTATION
+// ---------------------------------------------------------------------------
+// Free times come from your hours in booking.js. Booked times are saved in
+// Cloudflare KV (if connected) so nobody else can take them, and every booking
+// is emailed to you through the same Formspree form as quote requests.
+
+const BOOKED = "Consultation booked";
+const BOOKING_REQUESTED = "Consultation request sent";
+const BOOKING_LIMITS = { slot: 30, name: 100, email: 254, topic: 1000, phone: 40, timezone: 60 };
+const MAX_SLOTS_SHOWN = 12;
+
+// The visitor's time zone if it's valid, otherwise yours.
+function visitorZone(input) {
+  const tz = String(input.timezone || "").trim();
+  return tz && isValidTimeZone(tz) ? tz : BOOKING.timezone;
+}
+
+async function checkAvailability(input, env) {
+  const tz = visitorZone(input);
+  const all = generateSlots({ taken: await takenSlots(env) });
+  const wantedDate = String(input.date || "").trim();
+  const slots = wantedDate ? all.filter((id) => dateIn(Date.parse(id), tz) === wantedDate) : all;
+
+  const note = input.timezone && tz !== input.timezone
+    ? `Note: "${input.timezone}" isn't a time zone I know, so times are in ${tz}.\n` : "";
+
+  if (!all.length) {
+    return `${note}No free consultation times in the next ${BOOKING.daysAhead} days. ${BUSINESS.howToBook}`;
+  }
+  if (!slots.length) {
+    const next = all.slice(0, 5).map((id) => `- ${id}: ${formatSlot(id, tz)}`);
+    return `${note}No free times on ${wantedDate}. The next free times are:\n${next.join("\n")}`;
+  }
+
+  const lines = slots.slice(0, MAX_SLOTS_SHOWN).map((id) =>
+    `- ${id}: ${formatSlot(id, tz)}` + (tz === BOOKING.timezone ? "" : ` (Navo Tech Hub: ${formatSlot(id, BOOKING.timezone)})`)
+  );
+  const more = slots.length > MAX_SLOTS_SHOWN
+    ? `\n(${slots.length - MAX_SLOTS_SHOWN} more free times; ask for a specific date to see them.)` : "";
+  return `${note}Free ${BOOKING.meetingMinutes}-minute consultation times, shown in ${tz}. ` +
+    `Book with the slot ID before the colon:\n${lines.join("\n")}${more}`;
+}
+
+async function bookConsultation(input, env) {
+  const problems = checkDetails(input, ["slot", "name", "email", "topic"], BOOKING_LIMITS);
+  if (problems.length) {
+    return `Error: not booked. Please ask the visitor to fix this: ${problems.join("; ")}.`;
+  }
+  if (!env.QUOTE_FORM_URL) {
+    return `Error: online booking isn't set up yet. ${BUSINESS.howToBook}`;
+  }
+
+  // Only accept a slot that is genuinely free right now.
+  const slot = String(input.slot).trim();
+  if (!generateSlots({ taken: await takenSlots(env) }).includes(slot)) {
+    return "Error: that time is no longer available (or is outside our hours). " +
+      "Call check_availability again and offer the visitor other times.";
+  }
+
+  const tz = visitorZone(input);
+  const clean = (field) => String(input[field] || "").trim();
+  const theirTime = formatSlot(slot, tz);
+  const ourTime = formatSlot(slot, BOOKING.timezone);
+
+  const res = await fetch(env.QUOTE_FORM_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      _subject: `New consultation booking: ${ourTime} — ${clean("name")}`,
+      name: clean("name"),
+      email: clean("email"), // Formspree makes this the reply-to address
+      message: clean("topic"),
+      meeting_time_yours: ourTime,
+      meeting_time_theirs: `${theirTime} (${tz})`,
+      meeting_length: `${BOOKING.meetingMinutes} minutes`,
+      slot_id: slot,
+      phone: clean("phone") || "not given",
+      reserved: env.BOOKINGS ? "yes, the slot is blocked for others" : "no: confirm this time with the customer",
+      source: "Navo AI Agent",
+    }),
+  });
+  if (!res.ok) {
+    console.error("Booking form error", res.status, await res.text());
+    return `Error: the booking could not be sent right now. ${BUSINESS.howToBook}`;
+  }
+
+  const reserved = await reserveSlot(env, slot, { name: clean("name"), email: clean("email") });
+  return reserved
+    ? `${BOOKED} for ${clean("name")} on ${theirTime}. The team will email a meeting link to ${clean("email")}.`
+    : `${BOOKING_REQUESTED} for ${clean("name")} on ${theirTime}. The time is not reserved yet: ` +
+      `the team will confirm it by email at ${clean("email")}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -353,10 +517,19 @@ function safeCalculate(expression) {
 // use a tool. When it does, we run the tool, hand back the result, and ask
 // again — repeating until Claude gives a final answer.
 
+// Tools that take a real action (emailing the team) run at most once per message.
+const ONCE_PER_MESSAGE = ["request_quote", "book_consultation"];
+// How each action's result starts when it worked -> the badge shown to the visitor.
+const SUCCESS_BADGES = {
+  [QUOTE_SENT]: "request_quote",
+  [BOOKED]: "book_consultation",
+  [BOOKING_REQUESTED]: "consultation_request",
+};
+
 async function runAgent(messages, env) {
   const conversation = [...messages];
   const toolsUsed = [];
-  let quotesSent = 0; // at most one quote request per question, to stop duplicates
+  const actionsDone = new Set(); // quote/booking at most once per question, to stop duplicates
 
   for (let step = 0; step < MAX_AGENT_STEPS; step++) {
     const response = await callClaude(conversation, env.ANTHROPIC_API_KEY);
@@ -378,17 +551,20 @@ async function runAgent(messages, env) {
     const toolResults = [];
     for (const block of response.content.filter((b) => b.type === "tool_use")) {
       let content;
-      if (block.name === "request_quote" && quotesSent > 0) {
-        content = "Error: a quote request was already sent for this message.";
+      if (ONCE_PER_MESSAGE.includes(block.name) && actionsDone.has(block.name)) {
+        content = `Error: ${block.name} was already done for this message.`;
       } else {
         content = await runTool(block.name, block.input || {}, env);
       }
 
-      // Show the "sent" badge only when the quote really went out.
-      if (block.name !== "request_quote" || content.startsWith(QUOTE_SENT)) {
+      // Show a badge for the tool, but for actions only when they succeeded.
+      const success = Object.keys(SUCCESS_BADGES).find((prefix) => content.startsWith(prefix));
+      if (success) {
+        toolsUsed.push(SUCCESS_BADGES[success]);
+        actionsDone.add(block.name);
+      } else if (!ONCE_PER_MESSAGE.includes(block.name)) {
         toolsUsed.push(block.name);
       }
-      if (block.name === "request_quote" && content.startsWith(QUOTE_SENT)) quotesSent++;
 
       toolResults.push({ type: "tool_result", tool_use_id: block.id, content });
     }
@@ -514,3 +690,4 @@ export default {
 
 // Exported only so the automated tests can check these pieces directly.
 export { safeCalculate, runTool, validateMessages, lookupService, checkQuoteDetails };
+export { checkAvailability, bookConsultation };

@@ -14,5 +14,12 @@ ALLOWED_ORIGIN = "*"
 # contact form, so they arrive in the same inbox.
 QUOTE_FORM_URL = "https://formspree.io/f/maejoozo"
 
+# Booking storage: saves booked consultation times so nobody can double-book.
+# Create it with:  npx wrangler kv namespace create BOOKINGS
+# then remove the # from the 3 lines below and paste the id it prints.
+# [[kv_namespaces]]
+# binding = "BOOKINGS"
+# id = "paste-the-id-here"
+
 # Your API key is NOT stored here. Add it as a secret instead:
 #   npx wrangler secret put ANTHROPIC_API_KEY
