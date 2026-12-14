@@ -2,7 +2,7 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Automation, Argumentation & Agency — animated explainer</title>
+<title>Automation, Augmentation & Agency — animated explainer</title>
 <style>
   html,body{margin:0;background:#0b1120;display:flex;align-items:center;justify-content:center;height:100%}
   canvas{max-width:100vw;max-height:100vh}
@@ -18,7 +18,7 @@ const F = 'Inter, "DejaVu Sans", Arial, sans-serif';
 
 const C = {
   bg1: '#0b1120', bg2: '#16213d', ink: '#e2e8f0', mute: '#94a3b8', dim: '#334155',
-  auto: '#38bdf8', arg: '#f59e0b', agen: '#a78bfa', good: '#34d399', bad: '#f87171', card: '#1e293b'
+  auto: '#38bdf8', aug: '#f59e0b', agen: '#a78bfa', good: '#34d399', bad: '#f87171', card: '#1e293b'
 };
 
 // ---------- helpers ----------
@@ -66,18 +66,15 @@ function gear(x, y, r, col, rot = 0, hole = '#0f172a') {
   ctx.fillStyle = hole; ctx.beginPath(); ctx.arc(0, 0, r * .42, 0, 7); ctx.fill();
   ctx.restore();
 }
-function scaleIcon(x, y, r, col, tilt = 0) {
-  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = r * .13; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r * .9); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-r * .5, r * .9); ctx.lineTo(r * .5, r * .9); ctx.stroke();
-  ctx.save(); ctx.translate(0, -r * .8); ctx.rotate(tilt);
-  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
-  for (const s of [-1, 1]) {
-    ctx.beginPath(); ctx.moveTo(s * r, 0); ctx.lineTo(s * r - r * .35, r * .7); ctx.lineTo(s * r + r * .35, r * .7); ctx.closePath();
-    ctx.lineWidth = r * .07; ctx.stroke();
-    ctx.beginPath(); ctx.arc(s * r, r * .7, r * .35, 0, Math.PI); ctx.fill();
-  }
-  ctx.restore(); ctx.restore();
+function augIcon(x, y, r, col) {
+  // a person with a "+" boost badge
+  ctx.save(); ctx.fillStyle = col;
+  ctx.beginPath(); ctx.arc(x - r * .2, y - r * .45, r * .38, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - r * .95, y + r * .85); ctx.quadraticCurveTo(x - r * .95, y, x - r * .2, y); ctx.quadraticCurveTo(x + r * .55, y, x + r * .55, y + r * .85); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(x + r * .62, y - r * .5, r * .36, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = r * .11; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x + r * .62, y - r * .72); ctx.lineTo(x + r * .62, y - r * .28); ctx.moveTo(x + r * .4, y - r * .5); ctx.lineTo(x + r * .84, y - r * .5); ctx.stroke();
+  ctx.restore();
 }
 function target(x, y, r, col) {
   ctx.save(); ctx.lineWidth = r * .16; ctx.strokeStyle = col;
@@ -151,7 +148,7 @@ function sceneHeader(u, num, title, col, def) {
 const SCENES = [
   { s: 0, e: 6, f: sceneTitle },
   { s: 6, e: 21, f: sceneAutomation },
-  { s: 21, e: 36, f: sceneArgumentation },
+  { s: 21, e: 36, f: sceneAugmentation },
   { s: 36, e: 51, f: sceneAgency },
   { s: 51, e: 63, f: sceneTogether },
   { s: 63, e: 69, f: sceneClose },
@@ -159,9 +156,9 @@ const SCENES = [
 
 function sceneTitle(u) {
   text('THE THREE PILLARS OF AI', W / 2, 120, { size: 22, weight: 700, color: C.mute, align: 'center', alpha: appear(u, .2) });
-  text('Automation · Argumentation · Agency', W / 2, 180, { size: 50, weight: 800, align: 'center', alpha: appear(u, .5) });
+  text('Automation · Augmentation · Agency', W / 2, 180, { size: 50, weight: 800, align: 'center', alpha: appear(u, .5) });
   text('What each one does, and how they work together', W / 2, 225, { size: 24, weight: 400, color: C.mute, align: 'center', alpha: appear(u, 1) });
-  const cols = [C.auto, C.arg, C.agen], names = ['Automation', 'Argumentation', 'Agency'], tags = ['does the work', 'thinks it through', 'pursues the goal'];
+  const cols = [C.auto, C.aug, C.agen], names = ['Automation', 'Augmentation', 'Agency'], tags = ['does the work', 'empowers people', 'pursues the goal'];
   [380, 640, 900].forEach((x, i) => {
     const k = easeOut(prog(u, 1.2 + i * .35, 2.4 + i * .35));
     const h = 300 * k, top = 660 - h;
@@ -172,7 +169,7 @@ function sceneTitle(u) {
     withAlpha(prog(u, 2.2 + i * .35, 2.8 + i * .35), () => {
       const iy = top + 80;
       if (i === 0) gear(x, iy, 28, '#0b1120', u * 1.5, '#2fa6dd');
-      if (i === 1) scaleIcon(x, iy, 34, '#0b1120', Math.sin(u * 2) * .15);
+      if (i === 1) augIcon(x, iy, 36, '#0b1120');
       if (i === 2) target(x, iy, 34, '#0b1120');
       text(names[i], x, top + 160, { size: 23, weight: 800, color: '#0b1120', align: 'center' });
       text(tags[i], x, top + 192, { size: 18, weight: 600, color: '#0b1120', align: 'center' });
@@ -256,9 +253,9 @@ function sceneAutomation(u) {
   text('Same rule, every time. No human needed for the routine.', W / 2, 700, { size: 20, weight: 600, color: C.auto, align: 'center', alpha: appear(u, 11) });
 }
 
-function sceneArgumentation(u) {
-  sceneHeader(u, '2', 'ARGUMENTATION', C.arg, 'Reasoning: weighing evidence, comparing claims, and explaining why one option wins.');
-  text('Question: “Which supplier should we use?”', W / 2, 196, { size: 26, weight: 700, align: 'center', alpha: appear(u, 1.2) });
+function sceneAugmentation(u) {
+  sceneHeader(u, '2', 'AUGMENTATION', C.aug, 'Making people better at their work: AI does the heavy analysis, the person makes the call.');
+  text('A manager asks the AI: “Which supplier should we use?”', W / 2, 196, { size: 26, weight: 700, align: 'center', alpha: appear(u, 1.2) });
   const sup = [
     { n: 'Supplier A', v: [.95, .40, .50], score: 62 },
     { n: 'Supplier B', v: [.70, .85, .85], score: 80 },
@@ -271,7 +268,7 @@ function sceneArgumentation(u) {
     const a = appear(u, 1.8 + i * .3);
     withAlpha(a, () => {
       const isWin = i === 1;
-      if (isWin && win > 0) { ctx.save(); ctx.shadowColor = C.arg; ctx.shadowBlur = 30 * win; fillRR(x, y, w, h, 16, C.card); ctx.restore(); }
+      if (isWin && win > 0) { ctx.save(); ctx.shadowColor = C.aug; ctx.shadowBlur = 30 * win; fillRR(x, y, w, h, 16, C.card); ctx.restore(); }
       fillRR(x, y, w, h, 16, C.card);
       strokeRR(x, y, w, h, 16, isWin ? `rgba(245,158,11,${.3 + .7 * win})` : '#334155', isWin ? 2 + 2 * win : 2);
       ctx.save(); if (!isWin) ctx.globalAlpha *= 1 - .45 * win;
@@ -280,25 +277,25 @@ function sceneArgumentation(u) {
         const by = y + 72 + j * 46, k = easeOut(prog(u, 3 + j * .5 + i * .15, 4.2 + j * .5 + i * .15));
         text(c, x + 24, by, { size: 15, weight: 600, color: C.mute });
         fillRR(x + 24, by + 8, 270, 12, 6, '#334155');
-        const v = s.v[j], col = v > .75 ? C.good : v > .55 ? C.arg : C.bad;
+        const v = s.v[j], col = v > .75 ? C.good : v > .55 ? C.aug : C.bad;
         if (k > 0) fillRR(x + 24, by + 8, 270 * v * k, 12, 6, col);
       });
       const sk = appear(u, 6, .8);
       text('Score', x + 24, y + 218, { size: 17, weight: 600, color: C.mute, alpha: sk });
-      text(`${Math.round(s.score * sk)} / 100`, x + w - 24, y + 218, { size: 24, weight: 800, color: isWin ? C.arg : C.ink, align: 'right', alpha: sk });
+      text(`${Math.round(s.score * sk)} / 100`, x + w - 24, y + 218, { size: 24, weight: 800, color: isWin ? C.aug : C.ink, align: 'right', alpha: sk });
       ctx.restore();
       if (isWin && win > 0) withAlpha(win, () => {
-        fillRR(x + w / 2 - 80, y - 18, 160, 34, 17, C.arg);
-        text('★ RECOMMENDED', x + w / 2, y + 5, { size: 15, weight: 800, color: '#0b1120', align: 'center' });
+        fillRR(x + w / 2 - 80, y - 18, 160, 34, 17, C.aug);
+        text('★ AI SUGGESTS', x + w / 2, y + 5, { size: 15, weight: 800, color: '#0b1120', align: 'center' });
       });
     });
   });
-  // the argument
+  // the human + AI exchange
   const lines = [
-    { tag: 'CLAIM', c: C.arg, s: 'Supplier B is the best choice.' },
-    { tag: 'EVIDENCE', c: C.good, s: 'High quality (85%) and the most reliable deliveries.' },
-    { tag: 'COUNTERPOINT', c: C.bad, s: 'A is cheaper, but low quality means costly returns.' },
-    { tag: 'CONCLUSION', c: C.agen, s: 'B costs a little more but saves money overall.' },
+    { tag: 'AI ANALYZES', c: C.aug, s: 'Compared 3 suppliers on price, quality and reliability in seconds.' },
+    { tag: 'AI SUGGESTS', c: C.aug, s: 'Supplier B: high quality and the most reliable deliveries.' },
+    { tag: 'PERSON ADDS', c: C.auto, s: '“We also had good service from B last year.”' },
+    { tag: 'PERSON DECIDES', c: C.good, s: 'Approves Supplier B. Faster and better informed, still in charge.' },
   ];
   lines.forEach((l, i) => {
     const a = appear(u, 8.5 + i * 1.3);
@@ -309,7 +306,7 @@ function sceneArgumentation(u) {
       text(l.s, x + 200, y + 29, { size: 20, weight: 500 });
     });
   });
-  withAlpha(appear(u, 1.5), () => scaleIcon(1180, 70, 28, C.arg, Math.sin(u * 1.5) * .2 * (1 - win) + .18 * win));
+  withAlpha(appear(u, 1.5), () => augIcon(1180, 72, 34, C.aug));
 }
 
 function sceneAgency(u) {
@@ -386,14 +383,14 @@ function sceneTogether(u) {
   text('Each pillar hands off to the next, in a continuous loop', W / 2, 108, { size: 21, weight: 400, color: C.mute, align: 'center', alpha: appear(u, .6) });
   const N = [
     { x: 640, y: 200, c: C.agen, n: 'AGENCY', r: 'sets the goal & plans', icon: 'target' },
-    { x: 930, y: 450, c: C.arg, n: 'ARGUMENTATION', r: 'picks the best option & says why', icon: 'scale' },
+    { x: 930, y: 450, c: C.aug, n: 'AUGMENTATION', r: 'AI advises, a person approves', icon: 'aug' },
     { x: 350, y: 450, c: C.auto, n: 'AUTOMATION', r: 'carries out each step reliably', icon: 'gear' },
   ];
   const T0 = 1.2, D = 2.8;
   const seg = Math.floor((u - T0) / D), frac = ((u - T0) % D) / D;
   const active = u < T0 ? 0 : (u > T0 + 3 * D ? 0 : (frac > .85 ? (seg + 1) % 3 : seg % 3));
   // edges
-  const edgeLabels = ['the options', 'the decision', 'the results'];
+  const edgeLabels = ['the options', 'the approved choice', 'the results'];
   for (let i = 0; i < 3; i++) {
     const a = N[i], b = N[(i + 1) % 3];
     const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
@@ -412,7 +409,7 @@ function sceneTogether(u) {
     ctx.save(); ctx.strokeStyle = n.c; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(n.x, n.y, 78 * pulse, 0, 7); ctx.stroke(); ctx.restore();
     const ic = on ? '#0b1120' : n.c;
     if (n.icon === 'target') target(n.x, n.y, 34, ic);
-    if (n.icon === 'scale') scaleIcon(n.x, n.y + 4, 32, ic, Math.sin(u * 2) * .12);
+    if (n.icon === 'aug') augIcon(n.x, n.y + 4, 36, ic);
     if (n.icon === 'gear') gear(n.x, n.y, 26, ic, u * 1.5, on ? n.c : C.card);
     const ly = i === 0 ? n.y - 98 : n.y + 112;
     const lx = i === 0 ? n.x + 240 : n.x;
@@ -428,7 +425,7 @@ function sceneTogether(u) {
   // example ticker
   const msgs = [
     [C.agen, 'Agency', '“Coffee is running low. Restock it.”'],
-    [C.arg, 'Argumentation', '“Order from Supplier B: best quality, lowest risk.”'],
+    [C.aug, 'Augmentation', '“AI recommends Supplier B. The manager approves it.”'],
     [C.auto, 'Automation', '“Order sent, invoice filed, payment scheduled.”'],
     [C.good, 'Result', '“Shelf restocked. Goal met. Agency sets the next goal.”'],
   ];
@@ -448,7 +445,7 @@ function sceneTogether(u) {
 }
 
 function sceneClose(u) {
-  const lines = [['Agency drives.', C.agen], ['Argumentation steers.', C.arg], ['Automation does the work.', C.auto]];
+  const lines = [['Agency drives.', C.agen], ['Augmentation empowers people.', C.aug], ['Automation does the work.', C.auto]];
   lines.forEach(([s, c], i) => {
     const a = appear(u, .3 + i * .7);
     text(s, W / 2, 150 + i * 70 - (1 - a) * 20, { size: 50, weight: 800, color: c, align: 'center', alpha: a });
@@ -472,7 +469,7 @@ function draw(t) {
   }
   // progress bar
   ctx.fillStyle = '#1e293b'; ctx.fillRect(0, H - 5, W, 5);
-  const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, C.auto); g.addColorStop(.5, C.arg); g.addColorStop(1, C.agen);
+  const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, C.auto); g.addColorStop(.5, C.aug); g.addColorStop(1, C.agen);
   ctx.fillStyle = g; ctx.fillRect(0, H - 5, W * t / DURATION, 5);
 }
 window.draw = draw; window.DURATION = DURATION;
