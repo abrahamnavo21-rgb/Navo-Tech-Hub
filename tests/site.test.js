@@ -9,7 +9,7 @@ const path = require("node:path");
 const { chromium } = require("playwright");
 
 const ROOT = path.join(__dirname, "..");
-const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml", ".mp4": "video/mp4", ".jpg": "image/jpeg" };
 let server, browser, baseUrl;
 
 before(async () => {
@@ -50,6 +50,12 @@ test("page loads with title, all sections and no errors", async () => {
     assert.ok(await page.locator(`#${id}`).isVisible(), `section #${id} should be visible`);
   }
   assert.strictEqual(await page.locator(".card").count(), 6);
+  const video = page.locator("#video video");
+  assert.ok(await video.isVisible(), "promo video should be visible");
+  const src = await video.locator("source").getAttribute("src");
+  const res = await page.request.get(baseUrl + src);
+  assert.strictEqual(res.status(), 200, "promo video file should exist");
+  assert.ok((await res.body()).length > 1_000_000, "promo video file should not be empty");
   assert.deepStrictEqual(errors, []);
   await context.close();
 });
