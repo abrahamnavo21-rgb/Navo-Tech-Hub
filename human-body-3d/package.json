@@ -1,0 +1,17 @@
+{
+  "name": "human-body-3d-video",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D animated explainer of the human body systems, built only with free/open-source tools",
+  "type": "module",
+  "scripts": {
+    "preview": "node build.mjs --preview 2,30,70,110,140,170,190,210,245,270,295,320",
+    "build": "node build.mjs --workers 3"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "@fontsource/outfit": "^5.0.0",
+    "@fontsource/inter": "^5.0.0",
+    "playwright": "^1.49.0"
+  }
+}
