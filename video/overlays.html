@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><title>Presenter overlays</title></head>
+<body style="margin:0;background:#333">
+<!-- Draws the still graphics used by build_presenter.sh. Each canvas is exported as a PNG. -->
+<canvas id="tint" width="1280" height="720"></canvas>
+<canvas id="title" width="1280" height="720"></canvas>
+<canvas id="mask" width="360" height="640"></canvas>
+<canvas id="frame" width="1280" height="720"></canvas>
+<canvas id="badge" width="150" height="150"></canvas>
+<script>
+const F = 'Inter, "DejaVu Sans", Arial, sans-serif';
+const C = { ink: '#e2e8f0', mute: '#94a3b8', auto: '#38bdf8', aug: '#f59e0b', agen: '#a78bfa' };
+const CLIP = { x: 90, y: 40, w: 360, h: 640, r: 28 };
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function txt(ctx, s, x, y, size, weight, color) { ctx.font = `${weight} ${size}px ${F}`; ctx.fillStyle = color; ctx.fillText(s, x, y); }
+
+window.drawAll = async (faceUrl) => {
+  await document.fonts.ready;
+  // 1. dark navy tint over the blurred background, stronger on the text side
+  let c = document.getElementById('tint').getContext('2d');
+  const g = c.createLinearGradient(0, 0, 1280, 0);
+  g.addColorStop(0, 'rgba(11,17,32,0.55)'); g.addColorStop(.45, 'rgba(11,17,32,0.78)'); g.addColorStop(1, 'rgba(11,17,32,0.9)');
+  c.fillStyle = g; c.fillRect(0, 0, 1280, 720);
+
+  // 2. title panel (fades in over the intro)
+  c = document.getElementById('title').getContext('2d');
+  const x = 530;
+  txt(c, 'THE THREE PILLARS OF AI', x, 190, 22, 700, C.mute);
+  [['Automation', C.auto, 'does the work'], ['Augmentation', C.aug, 'empowers people'], ['Agency', C.agen, 'pursues the goal']]
+    .forEach(([n, col, d], i) => {
+      const y = 270 + i * 88;
+      c.fillStyle = col; rr(c, x, y - 44, 8, 56, 4); c.fill();
+      txt(c, n, x + 30, y, 52, 800, col);
+      txt(c, d, x + 32, y + 30, 21, 500, C.ink);
+    });
+  txt(c, 'Let me walk you through each one,', x, 590, 24, 500, C.ink);
+  txt(c, 'and how they work together.', x, 624, 24, 500, C.ink);
+
+  // 3. rounded-corner mask for the presenter clip
+  c = document.getElementById('mask').getContext('2d');
+  c.fillStyle = '#000'; c.fillRect(0, 0, 360, 640);
+  c.fillStyle = '#fff'; rr(c, 0, 0, 360, 640, CLIP.r); c.fill();
+
+  // 4. outline + label drawn on top of the clip
+  c = document.getElementById('frame').getContext('2d');
+  c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 4; rr(c, CLIP.x - 2, CLIP.y - 2, CLIP.w + 4, CLIP.h + 4, CLIP.r + 2); c.stroke();
+  c.fillStyle = 'rgba(11,17,32,0.82)'; rr(c, CLIP.x + 16, CLIP.y + CLIP.h - 60, 150, 40, 20); c.fill();
+  c.fillStyle = '#ef4444'; c.beginPath(); c.arc(CLIP.x + 40, CLIP.y + CLIP.h - 40, 7, 0, 7); c.fill();
+  txt(c, 'Your guide', CLIP.x + 56, CLIP.y + CLIP.h - 33, 19, 700, C.ink);
+
+  // 5. round badge of the presenter for the explainer section
+  const img = new Image(); img.src = faceUrl; await img.decode();
+  c = document.getElementById('badge').getContext('2d');
+  const cx = 75, cy = 64, r = 54;
+  c.save(); c.beginPath(); c.arc(cx, cy, r, 0, 7); c.clip();
+  const s = Math.max(2 * r / img.width, 2 * r / img.height);
+  c.drawImage(img, cx - img.width * s / 2, cy - img.height * s / 2, img.width * s, img.height * s); c.restore();
+  const rg = c.createLinearGradient(0, 0, 150, 150); rg.addColorStop(0, C.auto); rg.addColorStop(.5, C.aug); rg.addColorStop(1, C.agen);
+  c.strokeStyle = rg; c.lineWidth = 5; c.beginPath(); c.arc(cx, cy, r, 0, 7); c.stroke();
+  c.fillStyle = 'rgba(11,17,32,0.9)'; rr(c, 22, 112, 106, 30, 15); c.fill();
+  c.font = `700 15px ${F}`; c.fillStyle = C.ink; c.textAlign = 'center'; c.fillText('Your guide', 75, 132);
+
+  const out = {};
+  for (const id of ['tint', 'title', 'mask', 'frame', 'badge']) out[id] = document.getElementById(id).toDataURL('image/png');
+  return out;
+};
+</script>
+</body>
+</html>
