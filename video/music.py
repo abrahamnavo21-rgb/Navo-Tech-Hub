@@ -3,7 +3,10 @@
 Calm lo-fi progression (Cmaj7 - Am7 - Fmaj7 - G6) at 96 BPM whose layers
 follow the video's scenes. Writes a 16-bit stereo WAV.
 
-    python3 music.py out.wav
+    python3 music.py out.wav [intro_seconds]
+
+With intro_seconds, the track starts with that many seconds of a quiet pad
+(to sit under a presenter talking), then the scene-timed arrangement.
 """
 import sys
 import wave
@@ -11,7 +14,8 @@ import wave
 import numpy as np
 
 SR = 44100
-DUR = 69.0
+INTRO = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0
+DUR = 69.0 + INTRO
 BPM = 96
 BEAT = 60 / BPM
 BAR = 4 * BEAT
@@ -103,13 +107,14 @@ for b in range(nbars):
         nz = np.diff(np.diff(rng.standard_normal(len(tt)), prepend=0), prepend=0)
         add(drums, bt + BEAT / 2, nz * np.exp(-tt / 0.015) * 0.035)
 
-# Scene-driven arrangement (scene times match explainer.html)
-t = t_all
-pad_lvl = 1.0 - 0.25 * ramp(t, 20, 22)
+# Scene-driven arrangement (scene times match explainer.html, after the intro)
+t = t_all - INTRO
+duck = 1.0 - 0.6 * (1 - ramp(t, -1.0, 0.5)) if INTRO else 1.0  # quiet under the voice
+pad_lvl = (1.0 - 0.25 * ramp(t, 20, 22)) * duck
 arp_lvl = ramp(t, 5.5, 7.5) * (1 - 0.3 * ramp(t, 62, 64))
 bass_lvl = ramp(t, 20.5, 22.5) * (1 - ramp(t, 62.5, 64))
 drum_lvl = ramp(t, 20.5, 22) * (0.75 + 0.25 * ramp(t, 35, 37)) * (1 - ramp(t, 62.5, 63.5))
-master = ramp(t, 0, 2.0) * (1 - ramp(t, DUR - 4.5, DUR - 0.2))
+master = ramp(t_all, 0, 2.0) * (1 - ramp(t_all, DUR - 4.5, DUR - 0.2))
 
 arp_wet = echo(arp)
 mono = pad * pad_lvl + bass * bass_lvl + drums * drum_lvl
