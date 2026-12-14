@@ -80,6 +80,58 @@ change them.
 
 ---
 
+## Project #2: the Pentest Assistant agent (`pentest_agent.py`)
+
+`report_agent.py` explains a scan you already have. The pentest assistant is
+the next step: an **agent**. You give it a goal ("do a recon pass on my lab
+box"). It decides which tool to run, reads the result, picks the next step,
+records findings and writes a report.
+
+**What it can do:** DNS lookup, TCP port scan (uses `nmap -sV` if it's
+installed, otherwise a built-in scanner), HTTP header/cookie review, TLS
+certificate and protocol check, reading saved scan files.
+
+**What it will not do:** exploit anything, brute-force passwords, send attack
+payloads or flood a service. It finds and explains problems. Fixing them, or
+deeper manual testing, is your job.
+
+### Safety built in
+1. **Scope file.** Copy `scope.example.yaml` to `scope.yaml`, list only the
+   targets you're authorized to test, and set `confirmed: true`. Every network
+   tool checks this list first and refuses anything else, whatever the AI asks
+   for. Catch-all entries like `0.0.0.0/0` or `*.com` are rejected.
+2. **You approve each network action** (`y/N`) unless you pass `--yes`.
+3. **Audit log.** Every action, approved or refused, goes to `logs/audit.jsonl`.
+4. **Step limit.** At most 25 tool calls per request.
+
+### Run it
+```bash
+pip install -r requirements.txt
+cp scope.example.yaml scope.yaml     # then edit it and set confirmed: true
+
+python pentest_agent.py check 127.0.0.1               # is it in scope?
+python pentest_agent.py run port_scan 127.0.0.1       # one tool, no AI, no API key
+python pentest_agent.py run http_probe http://127.0.0.1:3000/
+python pentest_agent.py assess 127.0.0.1              # full AI assessment + report
+python pentest_agent.py chat                          # talk to the agent
+```
+`chat` and `assess` need your Claude API key (`export ANTHROPIC_API_KEY=...`).
+In chat, `/findings` lists what's recorded and `/report` saves the report.
+
+Good first target: run **OWASP Juice Shop** locally
+(`docker run -p 3000:3000 bkimminich/juice-shop`) and assess `127.0.0.1`.
+
+### Code map
+| File | What it does |
+|---|---|
+| `pentest/scope.py` | The authorization gate. Read this first. |
+| `pentest/tools.py` | The recon tools and the report writer |
+| `pentest/agent.py` | The Claude tool-use loop |
+| `pentest/audit.py` | The audit log |
+| `tests/test_pentest.py` | Offline tests: `python -m unittest discover -s tests` |
+
+---
+
 ## Where this is heading
 
 Once this works, the next versions add:

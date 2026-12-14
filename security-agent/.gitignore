@@ -2,6 +2,9 @@
 .env
 *.key
 report_*.md
+# Your real engagement scope and audit logs stay on your machine
+scope.yaml
+logs/
 __pycache__/
 venv/
 .venv/

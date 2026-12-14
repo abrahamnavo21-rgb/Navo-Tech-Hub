@@ -1,0 +1,20 @@
+# Copy this file to scope.yaml and edit it.
+#
+# This is your authorization boundary. The pentest assistant will refuse to
+# touch anything not listed here. List ONLY systems you own or have WRITTEN
+# permission to test (keep that permission somewhere safe).
+
+engagement: "Home lab practice"
+authorized_by: "Your Name"
+date: "2026-12-14"
+attestation: "I confirm I own or have written authorization to test every target below."
+
+# You must change this to true yourself after checking the list below.
+confirmed: false
+
+targets:
+  - 127.0.0.1            # your own machine
+  - localhost
+  # - 192.168.56.0/24    # e.g. a VirtualBox host-only lab network
+  # - juice.lab.local    # e.g. OWASP Juice Shop in your lab
+  # - "*.lab.local"      # every subdomain of a lab domain you control
