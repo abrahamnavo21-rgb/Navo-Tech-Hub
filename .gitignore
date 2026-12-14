@@ -3,3 +3,6 @@ test-results/
 .DS_Store
 .wrangler/
 .dev.vars
+
+# Personal presenter video (shows the presenter; kept out of the public repo)
+video/ai-explainer-with-presenter.mp4
