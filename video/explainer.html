@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Automation, Argumentation & Agency — animated explainer</title>
+<style>
+  html,body{margin:0;background:#0b1120;display:flex;align-items:center;justify-content:center;height:100%}
+  canvas{max-width:100vw;max-height:100vh}
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<script>
+const W = 1280, H = 720, DURATION = 69;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const F = 'Inter, "DejaVu Sans", Arial, sans-serif';
+
+const C = {
+  bg1: '#0b1120', bg2: '#16213d', ink: '#e2e8f0', mute: '#94a3b8', dim: '#334155',
+  auto: '#38bdf8', arg: '#f59e0b', agen: '#a78bfa', good: '#34d399', bad: '#f87171', card: '#1e293b'
+};
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeOut = x => 1 - Math.pow(1 - clamp(x), 3);
+const lerp = (a, b, k) => a + (b - a) * k;
+const appear = (t, a, d = .6) => ease(prog(t, a, a + d));
+
+function rr(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+function fillRR(x, y, w, h, r, col) { rr(x, y, w, h, r); ctx.fillStyle = col; ctx.fill(); }
+function strokeRR(x, y, w, h, r, col, lw = 2) { rr(x, y, w, h, r); ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke(); }
+
+function text(s, x, y, { size = 24, weight = 500, color = C.ink, align = 'left', alpha = 1, base = 'alphabetic' } = {}) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha *= alpha;
+  ctx.font = `${weight} ${size}px ${F}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = base;
+  ctx.fillText(s, x, y); ctx.restore();
+}
+function withAlpha(a, fn) { if (a <= 0) return; ctx.save(); ctx.globalAlpha *= a; fn(); ctx.restore(); }
+
+function background(t) {
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, C.bg1); g.addColorStop(1, C.bg2);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // soft drifting dots
+  ctx.save(); ctx.globalAlpha = .07; ctx.fillStyle = '#fff';
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 137.5 + t * 6 * (1 + i % 3)) % W, y = (i * 89.3) % H;
+    ctx.beginPath(); ctx.arc(x, y, 1.5 + (i % 3), 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// ---------- icons & characters ----------
+function gear(x, y, r, col, rot = 0, hole = '#0f172a') {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = col;
+  for (let i = 0; i < 8; i++) { ctx.save(); ctx.rotate(i * Math.PI / 4); ctx.fillRect(-r * .18, -r * 1.25, r * .36, r * .5); ctx.restore(); }
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill();
+  ctx.fillStyle = hole; ctx.beginPath(); ctx.arc(0, 0, r * .42, 0, 7); ctx.fill();
+  ctx.restore();
+}
+function scaleIcon(x, y, r, col, tilt = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = r * .13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, r * .9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r * .5, r * .9); ctx.lineTo(r * .5, r * .9); ctx.stroke();
+  ctx.save(); ctx.translate(0, -r * .8); ctx.rotate(tilt);
+  ctx.beginPath(); ctx.moveTo(-r, 0); ctx.lineTo(r, 0); ctx.stroke();
+  for (const s of [-1, 1]) {
+    ctx.beginPath(); ctx.moveTo(s * r, 0); ctx.lineTo(s * r - r * .35, r * .7); ctx.lineTo(s * r + r * .35, r * .7); ctx.closePath();
+    ctx.lineWidth = r * .07; ctx.stroke();
+    ctx.beginPath(); ctx.arc(s * r, r * .7, r * .35, 0, Math.PI); ctx.fill();
+  }
+  ctx.restore(); ctx.restore();
+}
+function target(x, y, r, col) {
+  ctx.save(); ctx.lineWidth = r * .16; ctx.strokeStyle = col;
+  for (const k of [1, .62, .25]) { ctx.beginPath(); ctx.arc(x, y, r * k, 0, 7); ctx.stroke(); }
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r * .1, 0, 7); ctx.fill();
+  // arrow
+  ctx.lineWidth = r * .1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + r * .9, y - r * .9); ctx.stroke();
+  ctx.restore();
+}
+function robot(x, y, s, col, t, { look = 0, mood = 'neutral' } = {}) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+  const bob = Math.sin(t * 3) * 2; ctx.translate(0, bob);
+  // antenna
+  ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, -62); ctx.lineTo(0, -80); ctx.stroke();
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, -84, 6 + Math.sin(t * 6), 0, 7); ctx.fill();
+  // head
+  fillRR(-40, -62, 80, 58, 16, '#cbd5e1'); strokeRR(-40, -62, 80, 58, 16, col, 3);
+  fillRR(-30, -50, 60, 32, 10, '#0f172a');
+  const blink = (t % 3.2) < .12 ? .15 : 1;
+  ctx.fillStyle = col;
+  for (const ex of [-13, 13]) { ctx.beginPath(); ctx.ellipse(ex + look * 5, -34, 6, 7 * blink, 0, 0, 7); ctx.fill(); }
+  if (mood === 'happy') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, -26, 7, .2, Math.PI - .2); ctx.stroke(); }
+  // body
+  fillRR(-32, 0, 64, 62, 14, '#cbd5e1'); strokeRR(-32, 0, 64, 62, 14, col, 3);
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(0, 28, 9, 0, 7); ctx.fill();
+  // arms
+  ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-32, 12); ctx.lineTo(-48, 44); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(32, 12); ctx.lineTo(48, 44 - Math.max(0, Math.sin(t * 2)) * 0); ctx.stroke();
+  // legs
+  ctx.beginPath(); ctx.moveTo(-14, 62); ctx.lineTo(-14, 84); ctx.moveTo(14, 62); ctx.lineTo(14, 84); ctx.stroke();
+  ctx.restore();
+}
+function person(x, y, s, col, t, wave = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.translate(0, Math.sin(t * 3 + 1) * 2);
+  ctx.fillStyle = '#fcd9b6'; ctx.beginPath(); ctx.arc(0, -36, 24, 0, 7); ctx.fill();
+  ctx.fillStyle = '#3f2a1d'; ctx.beginPath(); ctx.arc(0, -42, 24, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(-8, -34, 3, 0, 7); ctx.arc(8, -34, 3, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -28, 7, .3, Math.PI - .3); ctx.stroke();
+  fillRR(-30, -8, 60, 70, 18, col);
+  ctx.strokeStyle = col; ctx.lineWidth = 10; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-28, 4); ctx.lineTo(-44, 40); ctx.stroke();
+  const a = -0.9 + Math.sin(t * 8) * .35 * wave;
+  ctx.beginPath(); ctx.moveTo(28, 4); ctx.lineTo(28 + Math.cos(a) * 36 * (wave ? 1 : 0) + (wave ? 0 : 16), 4 + (wave ? Math.sin(a) * 36 : 36)); ctx.stroke();
+  ctx.strokeStyle = '#1e293b'; ctx.beginPath(); ctx.moveTo(-12, 62); ctx.lineTo(-12, 86); ctx.moveTo(12, 62); ctx.lineTo(12, 86); ctx.stroke();
+  ctx.restore();
+}
+function check(x, y, s, col) {
+  ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = s * .22; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x - s * .45, y); ctx.lineTo(x - s * .1, y + s * .35); ctx.lineTo(x + s * .5, y - s * .4); ctx.stroke(); ctx.restore();
+}
+function arrow(x1, y1, x2, y2, col, lw = 4, head = 14) {
+  ctx.save(); ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - head * Math.cos(a - .45), y2 - head * Math.sin(a - .45));
+  ctx.lineTo(x2 - head * Math.cos(a + .45), y2 - head * Math.sin(a + .45)); ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+function sceneHeader(u, num, title, col, def) {
+  const a = appear(u, .2);
+  withAlpha(a, () => {
+    fillRR(60, 40 - (1 - a) * 20, 64, 64, 18, col);
+    text(num, 92, 84 - (1 - a) * 20, { size: 34, weight: 800, color: '#0b1120', align: 'center' });
+    text(title, 145, 84 - (1 - a) * 20, { size: 40, weight: 800, color: col });
+  });
+  text(def, 62, 136, { size: 22, weight: 400, color: C.ink, alpha: appear(u, .8) });
+}
+
+// ---------- scenes ----------
+const SCENES = [
+  { s: 0, e: 6, f: sceneTitle },
+  { s: 6, e: 21, f: sceneAutomation },
+  { s: 21, e: 36, f: sceneArgumentation },
+  { s: 36, e: 51, f: sceneAgency },
+  { s: 51, e: 63, f: sceneTogether },
+  { s: 63, e: 69, f: sceneClose },
+];
+
+function sceneTitle(u) {
+  text('THE THREE PILLARS OF AI', W / 2, 120, { size: 22, weight: 700, color: C.mute, align: 'center', alpha: appear(u, .2) });
+  text('Automation · Argumentation · Agency', W / 2, 180, { size: 50, weight: 800, align: 'center', alpha: appear(u, .5) });
+  text('What each one does, and how they work together', W / 2, 225, { size: 24, weight: 400, color: C.mute, align: 'center', alpha: appear(u, 1) });
+  const cols = [C.auto, C.arg, C.agen], names = ['Automation', 'Argumentation', 'Agency'], tags = ['does the work', 'thinks it through', 'pursues the goal'];
+  [380, 640, 900].forEach((x, i) => {
+    const k = easeOut(prog(u, 1.2 + i * .35, 2.4 + i * .35));
+    const h = 300 * k, top = 660 - h;
+    if (k <= 0) return;
+    const g = ctx.createLinearGradient(0, top, 0, 660); g.addColorStop(0, cols[i]); g.addColorStop(1, cols[i] + '33');
+    ctx.save(); ctx.globalAlpha = .9; fillRR(x - 105, top, 210, h, 14, g); ctx.restore();
+    fillRR(x - 122, top - 14, 244, 22, 8, cols[i]);
+    withAlpha(prog(u, 2.2 + i * .35, 2.8 + i * .35), () => {
+      const iy = top + 80;
+      if (i === 0) gear(x, iy, 28, '#0b1120', u * 1.5, '#2fa6dd');
+      if (i === 1) scaleIcon(x, iy, 34, '#0b1120', Math.sin(u * 2) * .15);
+      if (i === 2) target(x, iy, 34, '#0b1120');
+      text(names[i], x, top + 160, { size: 23, weight: 800, color: '#0b1120', align: 'center' });
+      text(tags[i], x, top + 192, { size: 18, weight: 600, color: '#0b1120', align: 'center' });
+    });
+  });
+  fillRR(200, 658, 880, 12, 6, '#475569');
+}
+
+function sceneAutomation(u) {
+  sceneHeader(u, '1', 'AUTOMATION', C.auto, 'Following set rules to handle repetitive work: fast, consistent, with no one stepping in.');
+  // rule card
+  withAlpha(appear(u, 1.5), () => {
+    fillRR(62, 160, 1156, 50, 12, '#0f2a3d'); strokeRR(62, 160, 1156, 50, 12, C.auto + '88', 2);
+    text('RULE:', 84, 193, { size: 20, weight: 800, color: C.auto });
+    text('When an invoice arrives  →  read it  →  file it  →  pay it by the due date', 160, 193, { size: 20, weight: 500 });
+  });
+  // conveyor
+  const belt = 520;
+  withAlpha(appear(u, 2), () => {
+    fillRR(90, belt, 1100, 22, 11, '#334155');
+    ctx.save(); ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+    for (let x = 100 + (u * 60) % 40; x < 1180; x += 40) { ctx.beginPath(); ctx.moveTo(x, belt + 4); ctx.lineTo(x - 10, belt + 18); ctx.stroke(); }
+    ctx.restore();
+    for (const gx of [110, 1170]) gear(gx, belt + 11, 14, '#64748b', u * 3, '#1e293b');
+  });
+  const st = [{ x: 200, n: 'Arrives', d: 'Inbox' }, { x: 480, n: 'Read', d: 'Extract details' }, { x: 760, n: 'File', d: 'Right folder' }, { x: 1040, n: 'Pay', d: 'On the due date' }];
+  st.forEach((s, i) => withAlpha(appear(u, 2.3 + i * .25), () => {
+    fillRR(s.x - 80, 590, 160, 70, 12, C.card); strokeRR(s.x - 80, 590, 160, 70, 12, C.auto + '66', 2);
+    text(`${i + 1}. ${s.n}`, s.x, 620, { size: 21, weight: 700, color: C.auto, align: 'center' });
+    text(s.d, s.x, 646, { size: 16, weight: 400, color: C.mute, align: 'center' });
+  }));
+  // read station robot + folder + stamp
+  withAlpha(appear(u, 2.6), () => {
+    robot(480, 300, .75, C.auto, u);
+    ctx.save(); ctx.fillStyle = '#e8a33d'; fillRR(715, 295, 90, 64, 8, '#d9902a'); fillRR(715, 285, 40, 18, 5, '#d9902a'); fillRR(715, 305, 90, 54, 8, '#f2b350'); ctx.restore();
+    text('Invoices', 760, 340, { size: 15, weight: 700, color: '#3b2508', align: 'center' });
+    ctx.save(); ctx.translate(1040, 330); ctx.rotate(-.12); strokeRR(-56, -26, 112, 52, 8, C.good, 4);
+    text('PAID', 0, 10, { size: 28, weight: 900, color: C.good, align: 'center' }); ctx.restore();
+    // inbox tray
+    fillRR(150, 320, 100, 40, 8, '#1e3a5f'); strokeRR(150, 320, 100, 40, 8, C.auto, 2);
+    text('Inbox', 200, 346, { size: 17, weight: 700, color: C.auto, align: 'center' });
+  });
+  // invoices travel
+  let done = 0;
+  const vendors = [['Acme Supplies', '$1,240', 'Dec 20'], ['Bright Paper Co.', '$385', 'Dec 22'], ['Delta Logistics', '$2,910', 'Dec 28'], ['Acme Supplies', '$760', 'Jan 3']];
+  for (let i = 0; i < 4; i++) {
+    const t0 = 3 + i * 2.6, k = prog(u, t0, t0 + 7.5);
+    if (u < t0) continue;
+    const x = lerp(150, 1150, k);
+    if (x >= 1040) done++;
+    const fade = 1 - prog(x, 1100, 1150);
+    withAlpha(fade, () => {
+      const y = belt - 118 + (i % 2) * 0;
+      fillRR(x - 60, y, 120, 112, 8, '#f8fafc');
+      fillRR(x - 60, y, 120, 24, 8, '#cbd5e1');
+      text('INVOICE', x, y + 17, { size: 14, weight: 800, color: '#334155', align: 'center' });
+      if (x > 470) {
+        text(vendors[i][0], x, y + 44, { size: 12, weight: 700, color: '#0f172a', align: 'center' });
+        text(vendors[i][1], x, y + 66, { size: 18, weight: 800, color: '#0f172a', align: 'center' });
+        text('Due ' + vendors[i][2], x, y + 86, { size: 12, weight: 500, color: '#475569', align: 'center' });
+      } else {
+        for (let l = 0; l < 4; l++) fillRR(x - 44, y + 38 + l * 16, 88 - (l % 2) * 26, 7, 3, '#cbd5e1');
+      }
+      if (x > 760) fillRR(x - 56, y + 94, 60, 14, 4, '#f2b350'), text('FILED', x - 26, y + 105, { size: 10, weight: 800, color: '#3b2508', align: 'center' });
+      if (x > 1040) {
+        ctx.save(); ctx.translate(x + 22, y + 64); ctx.rotate(-.25); strokeRR(-34, -14, 68, 28, 5, C.good, 3);
+        text('PAID', 0, 7, { size: 17, weight: 900, color: C.good, align: 'center' }); ctx.restore();
+      }
+      // scan beam
+      if (Math.abs(x - 480) < 60) {
+        ctx.save(); ctx.globalAlpha = .35 * (1 - Math.abs(x - 480) / 60); ctx.fillStyle = C.auto;
+        ctx.beginPath(); ctx.moveTo(470, 370); ctx.lineTo(x - 60, y); ctx.lineTo(x + 60, y); ctx.lineTo(490, 370); ctx.fill(); ctx.restore();
+      }
+    });
+  }
+  withAlpha(appear(u, 3), () => {
+    fillRR(1000, 40, 218, 64, 14, C.card); strokeRR(1000, 40, 218, 64, 14, C.auto + '66', 2);
+    text('Processed', 1020, 68, { size: 16, weight: 600, color: C.mute });
+    text(`${done} invoice${done === 1 ? '' : 's'}`, 1020, 94, { size: 22, weight: 800, color: C.auto });
+  });
+  text('Same rule, every time. No human needed for the routine.', W / 2, 700, { size: 20, weight: 600, color: C.auto, align: 'center', alpha: appear(u, 11) });
+}
+
+function sceneArgumentation(u) {
+  sceneHeader(u, '2', 'ARGUMENTATION', C.arg, 'Reasoning: weighing evidence, comparing claims, and explaining why one option wins.');
+  text('Question: “Which supplier should we use?”', W / 2, 196, { size: 26, weight: 700, align: 'center', alpha: appear(u, 1.2) });
+  const sup = [
+    { n: 'Supplier A', v: [.95, .40, .50], score: 62 },
+    { n: 'Supplier B', v: [.70, .85, .85], score: 80 },
+    { n: 'Supplier C', v: [.35, .90, .70], score: 65 },
+  ];
+  const crit = ['Low price', 'Quality', 'Reliability'];
+  const win = appear(u, 7.5);
+  sup.forEach((s, i) => {
+    const x = 120 + i * 360, y = 225, w = 320, h = 238;
+    const a = appear(u, 1.8 + i * .3);
+    withAlpha(a, () => {
+      const isWin = i === 1;
+      if (isWin && win > 0) { ctx.save(); ctx.shadowColor = C.arg; ctx.shadowBlur = 30 * win; fillRR(x, y, w, h, 16, C.card); ctx.restore(); }
+      fillRR(x, y, w, h, 16, C.card);
+      strokeRR(x, y, w, h, 16, isWin ? `rgba(245,158,11,${.3 + .7 * win})` : '#334155', isWin ? 2 + 2 * win : 2);
+      ctx.save(); if (!isWin) ctx.globalAlpha *= 1 - .45 * win;
+      text(s.n, x + 24, y + 42, { size: 24, weight: 800 });
+      crit.forEach((c, j) => {
+        const by = y + 72 + j * 46, k = easeOut(prog(u, 3 + j * .5 + i * .15, 4.2 + j * .5 + i * .15));
+        text(c, x + 24, by, { size: 15, weight: 600, color: C.mute });
+        fillRR(x + 24, by + 8, 270, 12, 6, '#334155');
+        const v = s.v[j], col = v > .75 ? C.good : v > .55 ? C.arg : C.bad;
+        if (k > 0) fillRR(x + 24, by + 8, 270 * v * k, 12, 6, col);
+      });
+      const sk = appear(u, 6, .8);
+      text('Score', x + 24, y + 218, { size: 17, weight: 600, color: C.mute, alpha: sk });
+      text(`${Math.round(s.score * sk)} / 100`, x + w - 24, y + 218, { size: 24, weight: 800, color: isWin ? C.arg : C.ink, align: 'right', alpha: sk });
+      ctx.restore();
+      if (isWin && win > 0) withAlpha(win, () => {
+        fillRR(x + w / 2 - 80, y - 18, 160, 34, 17, C.arg);
+        text('★ RECOMMENDED', x + w / 2, y + 5, { size: 15, weight: 800, color: '#0b1120', align: 'center' });
+      });
+    });
+  });
+  // the argument
+  const lines = [
+    { tag: 'CLAIM', c: C.arg, s: 'Supplier B is the best choice.' },
+    { tag: 'EVIDENCE', c: C.good, s: 'High quality (85%) and the most reliable deliveries.' },
+    { tag: 'COUNTERPOINT', c: C.bad, s: 'A is cheaper, but low quality means costly returns.' },
+    { tag: 'CONCLUSION', c: C.agen, s: 'B costs a little more but saves money overall.' },
+  ];
+  lines.forEach((l, i) => {
+    const a = appear(u, 8.5 + i * 1.3);
+    withAlpha(a, () => {
+      const y = 492 + i * 52, x = 120 + (1 - a) * 30;
+      fillRR(x, y, 1040, 44, 10, '#111a2e'); fillRR(x, y, 6, 44, 3, l.c);
+      text(l.tag, x + 24, y + 29, { size: 16, weight: 800, color: l.c });
+      text(l.s, x + 200, y + 29, { size: 20, weight: 500 });
+    });
+  });
+  withAlpha(appear(u, 1.5), () => scaleIcon(1180, 70, 28, C.arg, Math.sin(u * 1.5) * .2 * (1 - win) + .18 * win));
+}
+
+function sceneAgency(u) {
+  sceneHeader(u, '3', 'AGENCY', C.agen, 'Pursuing a goal on its own: planning the steps, taking action, and checking the result.');
+  withAlpha(appear(u, 1.2), () => {
+    fillRR(62, 160, 560, 56, 28, '#2a2350'); strokeRR(62, 160, 560, 56, 28, C.agen, 2);
+    target(98, 188, 16, C.agen);
+    text('GOAL:  “Keep the shop stocked.”', 128, 196, { size: 23, weight: 700 });
+  });
+  // shelf
+  const fillK = easeOut(prog(u, 11.2, 12.4));
+  withAlpha(appear(u, 1.6), () => {
+    const sx = 80, sy = 250;
+    fillRR(sx, sy, 330, 330, 12, '#1a2338'); strokeRR(sx, sy, 330, 330, 12, '#475569', 3);
+    const rows = [{ n: 'Tea', c: '#34d399', have: 6 }, { n: 'Coffee', c: '#b07a4f', have: 1 }, { n: 'Sugar', c: '#e2e8f0', have: 5 }];
+    rows.forEach((r, j) => {
+      const ry = sy + 100 + j * 105;
+      fillRR(sx + 10, ry, 310, 8, 3, '#475569');
+      const low = j === 1;
+      const n = low ? Math.round(lerp(r.have, 7, fillK)) : r.have;
+      for (let b = 0; b < n; b++) {
+        const pop = low && b >= r.have ? easeOut(prog(u, 11.2 + (b - r.have) * .15, 11.6 + (b - r.have) * .15)) : 1;
+        withAlpha(pop, () => fillRR(sx + 22 + b * 42, ry - 60 * pop, 34, 60 * pop, 5, r.c));
+      }
+      text(r.n, sx + 20, ry + 28, { size: 15, weight: 700, color: C.mute });
+      if (low) {
+        const flash = u > 4 && u < 11 ? (0.5 + 0.5 * Math.sin(u * 8)) : 0;
+        if (flash > 0) { ctx.save(); ctx.globalAlpha = .5 * flash; strokeRR(sx + 10, ry - 75, 310, 78, 8, C.bad, 4); ctx.restore(); }
+        if (u > 4 && u < 11.2) text('LOW: 1 left', sx + 220, ry - 40, { size: 16, weight: 800, color: C.bad, align: 'center' });
+        if (fillK >= 1) text('RESTOCKED', sx + 220, ry - 70, { size: 16, weight: 800, color: C.good, align: 'center', alpha: appear(u, 12.2) });
+      }
+    });
+  });
+  // robot
+  withAlpha(appear(u, 1.8), () => {
+    robot(510, 430, .9, C.agen, u, { look: u < 6 ? -1 : 1, mood: u > 12.4 ? 'happy' : 'neutral' });
+    if (u > 4.5 && u < 9.5) withAlpha(appear(u, 4.5) * (1 - prog(u, 9, 9.5)), () => {
+      fillRR(455, 290, 120, 48, 16, '#f8fafc');
+      ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(500, 350, 7, 0, 7); ctx.arc(495, 364, 4, 0, 7); ctx.fill();
+      text(u < 7 ? 'Order 40?' : 'Supplier B', 515, 321, { size: 17, weight: 800, color: '#0b1120', align: 'center' });
+    });
+  });
+  // plan checklist
+  const steps = [
+    ['Check the inventory', 2.5], ['Spot what is low: coffee, 1 left', 4], ['Decide: reorder 40 bags', 5.8],
+    ['Place the order with Supplier B', 7.6], ['Confirm delivery and restock', 12.4],
+  ];
+  withAlpha(appear(u, 2), () => {
+    fillRR(660, 250, 560, 330, 16, C.card); strokeRR(660, 250, 560, 330, 16, C.agen + '66', 2);
+    text('THE AGENT’S OWN PLAN', 690, 290, { size: 18, weight: 800, color: C.agen });
+    steps.forEach(([s, tt], i) => {
+      const y = 330 + i * 52, doneK = appear(u, tt, .4), shown = appear(u, 2.2 + i * .3);
+      withAlpha(shown, () => {
+        strokeRR(690, y - 22, 30, 30, 8, doneK > 0 ? C.good : '#64748b', 2.5);
+        if (doneK > 0) withAlpha(doneK, () => check(705, y - 7, 20, C.good));
+        text(`${i + 1}. ${s}`, 736, y, { size: 20, weight: doneK > 0 ? 600 : 400, color: doneK > 0 ? C.ink : C.mute });
+      });
+    });
+  });
+  // truck
+  if (u > 8.2) {
+    const k = ease(prog(u, 8.2, 10.8)), out = ease(prog(u, 12.6, 14.5));
+    const tx = lerp(1350, 700, k) - out * 900;
+    const ty = 655;
+    fillRR(tx, ty - 60, 150, 70, 8, '#e2e8f0'); text('SUPPLIER B', tx + 75, ty - 20, { size: 15, weight: 800, color: '#0b1120', align: 'center' });
+    fillRR(tx - 58, ty - 40, 60, 50, 8, C.agen); fillRR(tx - 48, ty - 34, 26, 20, 4, '#c7d2fe');
+    ctx.fillStyle = '#0f172a'; for (const wx of [tx - 30, tx + 40, tx + 120]) { ctx.beginPath(); ctx.arc(wx, ty + 12, 13, 0, 7); ctx.fill(); }
+  }
+  text('Nobody told it which steps to take. It worked them out from the goal.', W / 2, 700, { size: 20, weight: 600, color: C.agen, align: 'center', alpha: appear(u, 13) * (1 - prog(u, 14.3, 15)) });
+}
+
+function sceneTogether(u) {
+  text('HOW THEY WORK TOGETHER', W / 2, 70, { size: 38, weight: 800, align: 'center', alpha: appear(u, .2) });
+  text('Each pillar hands off to the next, in a continuous loop', W / 2, 108, { size: 21, weight: 400, color: C.mute, align: 'center', alpha: appear(u, .6) });
+  const N = [
+    { x: 640, y: 200, c: C.agen, n: 'AGENCY', r: 'sets the goal & plans', icon: 'target' },
+    { x: 930, y: 450, c: C.arg, n: 'ARGUMENTATION', r: 'picks the best option & says why', icon: 'scale' },
+    { x: 350, y: 450, c: C.auto, n: 'AUTOMATION', r: 'carries out each step reliably', icon: 'gear' },
+  ];
+  const T0 = 1.2, D = 2.8;
+  const seg = Math.floor((u - T0) / D), frac = ((u - T0) % D) / D;
+  const active = u < T0 ? 0 : (u > T0 + 3 * D ? 0 : (frac > .85 ? (seg + 1) % 3 : seg % 3));
+  // edges
+  const edgeLabels = ['the options', 'the decision', 'the results'];
+  for (let i = 0; i < 3; i++) {
+    const a = N[i], b = N[(i + 1) % 3];
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    withAlpha(appear(u, .8 + i * .2), () => {
+      arrow(a.x + ux * 90, a.y + uy * 90, b.x - ux * 95, b.y - uy * 95, '#475569', 4, 16);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, off = i === 2 ? 26 : -30;
+      text(edgeLabels[i], mx + (i === 0 ? 70 : i === 1 ? 0 : -70), my + (i === 2 ? off + 10 : -6), { size: 17, weight: 600, color: C.mute, align: 'center' });
+    });
+  }
+  // nodes
+  N.forEach((n, i) => withAlpha(appear(u, .4 + i * .15), () => {
+    const on = active === i && u > T0 && u < T0 + 3 * D + 1;
+    const pulse = on ? 1 + .06 * Math.sin(u * 8) : 1;
+    ctx.save(); if (on) { ctx.shadowColor = n.c; ctx.shadowBlur = 35; }
+    ctx.fillStyle = on ? n.c : C.card; ctx.beginPath(); ctx.arc(n.x, n.y, 78 * pulse, 0, 7); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = n.c; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(n.x, n.y, 78 * pulse, 0, 7); ctx.stroke(); ctx.restore();
+    const ic = on ? '#0b1120' : n.c;
+    if (n.icon === 'target') target(n.x, n.y, 34, ic);
+    if (n.icon === 'scale') scaleIcon(n.x, n.y + 4, 32, ic, Math.sin(u * 2) * .12);
+    if (n.icon === 'gear') gear(n.x, n.y, 26, ic, u * 1.5, on ? n.c : C.card);
+    const ly = i === 0 ? n.y - 98 : n.y + 112;
+    const lx = i === 0 ? n.x + 240 : n.x;
+    text(n.n, lx, i === 0 ? n.y - 8 : ly, { size: 22, weight: 800, color: n.c, align: 'center' });
+    text(n.r, lx, i === 0 ? n.y + 22 : ly + 28, { size: 18, weight: 500, color: C.ink, align: 'center' });
+  }));
+  // travelling token
+  if (u > T0 && u < T0 + 3 * D) {
+    const a = N[seg % 3], b = N[(seg + 1) % 3], k = ease(frac);
+    const x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k);
+    ctx.save(); ctx.shadowColor = '#fff'; ctx.shadowBlur = 20; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.fill(); ctx.restore();
+  }
+  // example ticker
+  const msgs = [
+    [C.agen, 'Agency', '“Coffee is running low. Restock it.”'],
+    [C.arg, 'Argumentation', '“Order from Supplier B: best quality, lowest risk.”'],
+    [C.auto, 'Automation', '“Order sent, invoice filed, payment scheduled.”'],
+    [C.good, 'Result', '“Shelf restocked. Goal met. Agency sets the next goal.”'],
+  ];
+  const mi = u < T0 ? -1 : Math.min(3, Math.floor((u - T0 + .3) / D));
+  if (mi >= 0) {
+    const m = msgs[mi], a = appear(u, T0 - .3 + mi * D, .4);
+    withAlpha(appear(u, T0 - .3, .4), () => {
+      fillRR(190, 625, 900, 62, 14, '#111a2e'); strokeRR(190, 625, 900, 62, 14, m[0], 2);
+      text('EXAMPLE', 214, 662, { size: 14, weight: 800, color: C.mute });
+      withAlpha(a, () => {
+        text(m[1] + ':', 300, 664, { size: 20, weight: 800, color: m[0] });
+        ctx.font = `800 20px ${F}`; const w = ctx.measureText(m[1] + ':').width;
+        text(m[2], 300 + w + 12, 664, { size: 20, weight: 500 });
+      });
+    });
+  }
+}
+
+function sceneClose(u) {
+  const lines = [['Agency drives.', C.agen], ['Argumentation steers.', C.arg], ['Automation does the work.', C.auto]];
+  lines.forEach(([s, c], i) => {
+    const a = appear(u, .3 + i * .7);
+    text(s, W / 2, 150 + i * 70 - (1 - a) * 20, { size: 50, weight: 800, color: c, align: 'center', alpha: a });
+  });
+  const a = appear(u, 2.8);
+  withAlpha(a, () => {
+    robot(540, 470, 1, C.agen, u, { mood: 'happy' });
+    person(740, 470, 1.05, '#2563eb', u, 1);
+  });
+  text('Together, they turn AI from a tool into a teammate.', W / 2, 650, { size: 32, weight: 700, align: 'center', alpha: appear(u, 3.4) });
+}
+
+// ---------- master ----------
+function draw(t) {
+  background(t);
+  for (const sc of SCENES) {
+    if (t < sc.s - .01 || t > sc.e + .01) continue;
+    const u = t - sc.s, len = sc.e - sc.s;
+    const a = Math.min(prog(u, 0, .5), sc.e === DURATION ? 1 - prog(u, len - .8, len) : 1 - prog(u, len - .5, len));
+    ctx.save(); ctx.globalAlpha = sc.s === 0 ? Math.min(1, 1 - prog(u, len - .5, len)) : a; sc.f(u); ctx.restore();
+  }
+  // progress bar
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, H - 5, W, 5);
+  const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, C.auto); g.addColorStop(.5, C.arg); g.addColorStop(1, C.agen);
+  ctx.fillStyle = g; ctx.fillRect(0, H - 5, W * t / DURATION, 5);
+}
+window.draw = draw; window.DURATION = DURATION;
+
+// live preview when opened in a browser (renderer sets ?render)
+if (!location.search.includes('render')) {
+  const start = performance.now();
+  (function loop() { draw(((performance.now() - start) / 1000) % DURATION); requestAnimationFrame(loop); })();
+}
+</script>
+</body>
+</html>
