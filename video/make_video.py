@@ -204,6 +204,53 @@ scenes.append({"s": ["Haiku for speed and scale.",
                        (text_el("depth & quality", 32, WHITE), 760, 265, 1),
                        (text_el("Choose by speed, cost and depth.", 38, WHITE, bold=True, align="center"), 300, 400, 2)]})
 
+# ---------------------------------------------------------------- pictures of the two models
+def badge(kind, size):
+    """Original icon art: Haiku = lightning bolt (speed), Sonnet = light bulb (thinking). Drawn 4x then downsampled."""
+    S = 4 * size; u = S / 100
+    col = BLUE if kind == "haiku" else AMBER
+    img = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((2 * u, 2 * u, 98 * u, 98 * u), fill=col + (40,))                       # glow
+    d.ellipse((8 * u, 8 * u, 92 * u, 92 * u), fill=CARD + (255,), outline=col, width=int(4 * u))
+    P = lambda pts: [(x * u, y * u) for x, y in pts]
+    if kind == "haiku":
+        for y, x0 in ((38, 20), (50, 14), (62, 20)):                                 # speed lines
+            d.line(P([(x0, y), (x0 + 16, y)]), fill=col + (170,), width=int(4 * u))
+        d.polygon(P([(60, 18), (36, 54), (52, 54), (44, 84), (72, 44), (56, 44), (66, 18)]), fill=col)
+    else:
+        d.ellipse(P([(32, 22), (68, 58)]), fill=col)                                  # bulb
+        d.polygon(P([(39, 52), (61, 52), (57, 64), (43, 64)]), fill=col)              # neck
+        d.rounded_rectangle(P([(42, 66), (58, 71)]), int(2 * u), fill=WHITE)          # base
+        d.rounded_rectangle(P([(44, 73), (56, 78)]), int(2 * u), fill=WHITE)
+        d.arc(P([(40, 30), (54, 44)]), 180, 270, fill=WHITE, width=int(3 * u))        # shine
+        for (x1, y1, x2, y2) in ((50, 10, 50, 16), (24, 22, 28, 26), (76, 22, 72, 26), (18, 40, 24, 40), (82, 40, 76, 40)):
+            d.line(P([(x1, y1), (x2, y2)]), fill=col, width=int(3 * u))               # rays
+    return img.resize((size, size), Image.LANCZOS)
+
+def labeled(kind, size):
+    b = badge(kind, size)
+    lab = text_el("HAIKU" if kind == "haiku" else "SONNET", max(14, size // 9), BLUE if kind == "haiku" else AMBER, bold=True, align="center")
+    img = Image.new("RGBA", (max(b.width, lab.width), b.height + 6 + lab.height), (0, 0, 0, 0))
+    img.alpha_composite(b, ((img.width - b.width) // 2, 0))
+    img.alpha_composite(lab, ((img.width - lab.width) // 2, b.height + 6))
+    return img
+
+# title: a picture above each name
+scenes[0]["els"] += [(badge("haiku", 120), W // 2 - 340, 55, 0), (badge("sonnet", 120), W // 2 + 210, 55, 0)]
+# meet the models: big picture under each card
+scenes[1]["els"] += [(badge("haiku", 170), 345 - 85, 400, 0), (badge("sonnet", 170), 935 - 85, 400, 2)]
+# example scenes: the model's picture in the top-right corner
+for i in range(2, 6):
+    scenes[i]["els"].append((labeled("haiku", 96), 1110, 30, 0))
+for i in range(6, 9):
+    scenes[i]["els"].append((labeled("sonnet", 96), 1110, 30, 0))
+# cost, how-to and rule: both pictures side by side in the corner
+for i in (9, 10, 11):
+    scenes[i]["els"] += [(labeled("haiku", 80), 1000, 30, 0), (labeled("sonnet", 80), 1110, 30, 0)]
+# outro: picture next to each name
+scenes[12]["els"] += [(badge("haiku", 100), 85, 170, 0), (badge("sonnet", 100), 645, 170, 1)]
+
 # ---------------------------------------------------------------- audio
 RATE = None
 # Free neural voice (Kokoro, Apache-2.0). Model files: github.com/thewh1teagle/kokoro-onnx releases "model-files-v1.0".
