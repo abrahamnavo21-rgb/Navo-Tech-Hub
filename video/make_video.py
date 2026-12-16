@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Build 'Claude Haiku vs Sonnet' explainer video with free tools (PIL + espeak-ng + ffmpeg)."""
+"""Build 'Claude Haiku vs Sonnet' explainer video with free tools (PIL + Kokoro neural TTS + ffmpeg).
+
+Usage: pip install kokoro-onnx soundfile pillow
+       KOKORO_DIR=/path/to/models python3 make_video.py OUTPUT_DIR
+"""
 import os, subprocess, wave, sys
 from PIL import Image, ImageDraw, ImageFont
 
@@ -202,8 +206,15 @@ scenes.append({"s": ["Haiku for speed and scale.",
 
 # ---------------------------------------------------------------- audio
 RATE = None
+# Free neural voice (Kokoro, Apache-2.0). Model files: github.com/thewh1teagle/kokoro-onnx releases "model-files-v1.0".
+# Set KOKORO_DIR to the folder holding kokoro-v1.0.onnx and voices-v1.0.bin.
+import soundfile as sf
+from kokoro_onnx import Kokoro
+KDIR = os.environ.get("KOKORO_DIR", ".")
+_kokoro = Kokoro(os.path.join(KDIR, "kokoro-v1.0.onnx"), os.path.join(KDIR, "voices-v1.0.bin"))
 def tts(text, path):
-    subprocess.run(["espeak-ng", "-v", "mb-us2", "-s", "150", "-w", path, text], check=True)
+    samples, sr = _kokoro.create(text, voice=os.environ.get("VOICE", "af_heart"), speed=1.0, lang="en-us")
+    sf.write(path, samples, sr, subtype="PCM_16")
 
 pcm = bytearray()
 timeline = []  # per scene: (start, end, [(sent_start, sent_end, text)])
