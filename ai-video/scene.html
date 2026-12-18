@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AI in Our Daily Workflow</title>
+<style>html,body{margin:0;background:#0b1020}canvas{display:block}</style></head>
+<body><canvas id="c" width="1280" height="720"></canvas>
+<script>
+const W = 1280, H = 720, SCENE = 4, TOTAL = 32;
+const cv = document.getElementById('c'), x = cv.getContext('2d');
+const C = { bg1:'#0f1a3a', bg2:'#1b2f6b', ink:'#f4f6ff', soft:'#a9b6e8', accent:'#4fd1c5',
+  ai:'#7c5cff', paper:'#fdfdf8', line:'#c9cfe0', red:'#ff5a6e', green:'#3ddc84', gold:'#ffc857', skin:'#f1c27d', desk:'#8b5e3c' };
+const CAPTIONS = [
+  'Fifty reports land on your desk daily.',
+  'Reading each one could swallow your entire week.',
+  'Now AI reads them all in minutes.',
+  "It summarizes every report and flags what's urgent.",
+  'It drafts replies you simply review and send.',
+  'Beyond the office, it plans your day too.',
+  'It answers questions, translates, and keeps tasks moving.',
+  "AI doesn't replace you; it frees you to lead."
+];
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const out=t=>1-Math.pow(1-clamp(t),3);
+const pop=t=>{t=clamp(t);const c=1.70158;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+function rr(px,py,w,h,r,fill,stroke,lw=3){x.beginPath();x.roundRect(px,py,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.lineWidth=lw;x.strokeStyle=stroke;x.stroke()}}
+function circ(px,py,r,fill,stroke,lw=3){x.beginPath();x.arc(px,py,r,0,Math.PI*2);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.lineWidth=lw;x.strokeStyle=stroke;x.stroke()}}
+function txt(s,px,py,size,color=C.ink,align='center',weight=700){x.font=`${weight} ${size}px "DejaVu Sans", Arial, sans-serif`;x.fillStyle=color;x.textAlign=align;x.textBaseline='middle';x.fillText(s,px,py)}
+function paper(px,py,w,h,rot=0,a=1,flag){x.save();x.globalAlpha*=a;x.translate(px,py);x.rotate(rot);
+  x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=8;rr(-w/2,-h/2,w,h,6,C.paper);x.shadowBlur=0;
+  for(let i=0;i<4;i++){rr(-w/2+10,-h/2+14+i*(h-24)/4,(w-20)*(i==0?.6:.9),4,2,C.line)}
+  if(flag)rr(w/2-18,-h/2+6,12,12,3,flag);x.restore()}
+function person(px,py,s,shirt,mood=0,a=1){x.save();x.globalAlpha*=a;x.translate(px,py);x.scale(s,s);
+  rr(-40,20,80,90,30,shirt);circ(0,-10,32,C.skin);
+  x.fillStyle='#3b2a20';x.beginPath();x.arc(0,-18,33,Math.PI,0);x.fill();
+  circ(-11,-8,3.5,'#222');circ(11,-8,3.5,'#222');
+  x.lineWidth=3;x.strokeStyle='#222';x.beginPath();
+  if(mood>0){x.arc(0,2,11,.15*Math.PI,.85*Math.PI)}else if(mood<0){x.arc(0,16,10,1.15*Math.PI,1.85*Math.PI)}else{x.moveTo(-8,8);x.lineTo(8,8)}
+  x.stroke();if(mood<0){x.fillStyle='#7fc8ff';x.beginPath();x.ellipse(30,-25,5,8,0,0,Math.PI*2);x.fill()}x.restore()}
+function bg(t){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,C.bg1);g.addColorStop(1,C.bg2);x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.globalAlpha=.08;for(let i=0;i<14;i++){circ((i*197+t*20)%(W+200)-100,(i*113)%H,40+(i%4)*25,'#ffffff')}x.globalAlpha=1}
+function aiCore(px,py,r,t,glow=1){const pulse=1+.06*Math.sin(t*6);
+  const g=x.createRadialGradient(px,py,0,px,py,r*2.2*pulse);g.addColorStop(0,`rgba(124,92,255,${.55*glow})`);g.addColorStop(1,'rgba(124,92,255,0)');
+  x.fillStyle=g;x.fillRect(px-r*3,py-r*3,r*6,r*6);
+  rr(px-r,py-r,r*2,r*2,r*.35,C.ai,'#b9a8ff',4);
+  for(let i=0;i<4;i++){const o=-r*.6+i*r*.4;rr(px-r-14,py+o-4,14,8,3,'#b9a8ff');rr(px+r,py+o-4,14,8,3,'#b9a8ff');rr(px+o-4,py-r-14,8,14,3,'#b9a8ff');rr(px+o-4,py+r,8,14,3,'#b9a8ff')}
+  txt('AI',px,py,r*.8,'#fff')}
+function desk(){rr(240,470,800,26,8,C.desk);rr(280,496,22,120,4,'#6d4a2f');rr(978,496,22,120,4,'#6d4a2f')}
+
+// ---------------- scenes ----------------
+const scenes=[
+ // 1 Fifty reports
+ t=>{desk();person(640,360,1.2,'#3a7bd5',t>2.5?-1:0);
+   const n=Math.floor(clamp(t/3)*50);
+   for(let i=0;i<n;i++){const st=i%2, h=Math.floor(i/2);const fall=out((t-i*.06)/.35);
+     const tx=st?820:460, ty=455-h*6;paper(tx,lerp(120,ty,fall),120,80,(i%3-1)*.04*(1-fall)+(st?.02:-.02),1)}
+   rr(1010,90,210,90,18,'rgba(255,255,255,.1)');txt(String(n),1115,125,48,C.gold);txt('reports',1115,162,20,C.soft,'center',400);
+   rr(340,40,600,60,30,'rgba(11,16,32,.85)');txt('50 staff · 50 reports · every day',640,70,30,C.ink)},
+ // 2 Swallow your week
+ t=>{const days=['Mon','Tue','Wed','Thu','Fri'];
+   days.forEach((d,i)=>{const px=230+i*170,fill=clamp((t-.4-i*.5)/.5);
+     rr(px-70,200,140,200,16,'rgba(255,255,255,.08)','rgba(255,255,255,.25)',2);txt(d,px,230,26,C.soft);
+     rr(px-55,260,110,125*fill,10,C.red);if(fill>.5)txt('Reading',px,330,18,'#fff');});
+   const cx=640,cy=520,ang=t*3;circ(cx,cy,70,'#fff','#ccd',6);
+   x.lineCap='round';x.strokeStyle='#223';x.lineWidth=6;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(ang)*45,cy+Math.sin(ang)*45);x.stroke();
+   x.lineWidth=4;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(ang*12)*58,cy+Math.sin(ang*12)*58);x.stroke();
+   person(300,530,.9,'#3a7bd5',-1);paper(950,530,130,90,.1);paper(990,515,130,90,-.12);
+   txt('A full week spent just reading',640,110,34,C.ink)},
+ // 3 AI reads all in minutes
+ t=>{aiCore(640,330,80,t);
+   for(let i=0;i<18;i++){const s=(t*1.2+i/18)%1;const sx=i%2?1180:100,sy=140+(i*61)%380;
+     const px=lerp(sx,640,ease(s)),py=lerp(sy,330,ease(s));paper(px,py,90*(1-s*.7),60*(1-s*.7),(1-s)*.6*(i%2?1:-1),1-s*.8)}
+   const p=out(t/3.6);rr(390,500,500,26,13,'rgba(255,255,255,.15)');rr(390,500,500*p,26,13,C.accent);
+   txt(Math.round(p*50)+' / 50 reports read',640,555,24,C.ink);txt('Time: '+(p*3).toFixed(1)+' min',640,595,22,C.gold,'center',400);
+   txt('AI reads everything — fast',640,100,34,C.ink)},
+ // 4 Summaries + urgent flags
+ t=>{rr(300,150,680,430,22,'#fff');txt('Daily Summary',640,195,32,'#1b2f6b');
+   const items=[['Sales up 12% this week',0],['Server outage in Branch B',1],['New client onboarding done',0],['Budget approval needed today',1],['Training schedule updated',0]];
+   items.forEach(([s,u],i)=>{const a=out((t-.3-i*.35)/.4);x.save();x.globalAlpha=a;x.translate((1-a)*60,0);const py=250+i*62;
+     rr(330,py-24,620,50,12,u?'#ffe8eb':'#f1f4fb');circ(360,py,9,u?C.red:C.green);txt(s,385,py,22,'#1b2238','left',500);
+     if(u&&t>2.6){const k=pop((t-2.6)/.4);x.save();x.translate(880,py);x.scale(k,k);rr(-55,-16,110,32,16,C.red);txt('URGENT',0,1,16,'#fff');x.restore()}
+     x.restore()});
+   aiCore(1120,200,40,t,.6);txt('50 reports → 1 page',640,100,34,C.ink)},
+ // 5 Drafts replies
+ t=>{rr(250,130,780,450,20,'#fff');rr(250,130,780,56,20,'#e8ecf8');rr(250,160,780,26,0,'#e8ecf8');
+   txt('Reply to: Branch B Manager',280,158,22,'#1b2f6b','left');
+   const body='Thanks for the update on the outage. The IT team is on it and will restore service by 2 PM. Please keep me posted.';
+   const n=Math.floor(clamp(t/2.4)*body.length),shown=body.slice(0,n);
+   x.font='400 24px "DejaVu Sans", Arial';x.fillStyle='#223';x.textAlign='left';x.textBaseline='top';
+   let line='',ly=220;shown.split(' ').forEach(w=>{const test=line+w+' ';if(x.measureText(test).width>700){x.fillText(line,290,ly);line=w+' ';ly+=38}else line=test});x.fillText(line,290,ly);
+   txt('✎ Drafted by AI',290,500,18,C.ai,'left',600);
+   const press=t>2.8&&t<3.0?.92:1;x.save();x.translate(900,500);x.scale(press,press);rr(-80,-28,160,56,28,t>2.9?C.green:'#3a7bd5');txt(t>2.9?'Sent ✓':'Send',0,1,24,'#fff');x.restore();
+   if(t>3){const k=out((t-3)/.9);x.save();x.translate(lerp(980,1220,k),lerp(480,120,k));x.rotate(-.5);x.fillStyle='#fff';x.beginPath();x.moveTo(0,0);x.lineTo(-40,-14);x.lineTo(-30,0);x.lineTo(-40,14);x.closePath();x.fill();x.restore()}
+   txt('You review. You send.',640,85,34,C.ink)},
+ // 6 Plans your day
+ t=>{x.save();x.translate(640,375);rr(-150,-300,300,560,40,'#111','#555',4);rr(-135,-270,270,500,24,'#f6f7fb');
+   txt('Today',0,-235,28,'#1b2f6b');
+   const ev=[['7:00','Morning run',C.green],['9:00','Team stand-up','#3a7bd5'],['12:30','Lunch with family',C.gold],['15:00','Focus work',C.ai],['18:00','Pick up groceries',C.red]];
+   ev.forEach(([tm,s,c],i)=>{const a=out((t-.3-i*.4)/.4);x.save();x.globalAlpha=a;x.translate((1-a)*120,0);const py=-170+i*80;
+     rr(-120,py-30,240,64,12,c);txt(tm,-105,py-10,16,'#fff','left',700);txt(s,-105,py+14,18,'#fff','left',500);x.restore()});
+   x.restore();person(300,420,1,'#3ddc84',1);aiCore(990,360,55,t,.7);
+   txt('AI plans your day',640,40,30,C.ink)},
+ // 7 Questions, translate, tasks
+ t=>{const cols=[270,640,1010];
+   const a1=out((t-.1)/.5);x.save();x.globalAlpha=a1;rr(cols[0]-150,180,300,360,24,'rgba(255,255,255,.1)');txt('Answers',cols[0],220,28,C.accent);
+   rr(cols[0]-120,260,220,50,16,'#3a7bd5');txt('How do I…?',cols[0]-10,285,20,'#fff');
+   if(t>.8){rr(cols[0]-100,330,220,90,16,'#fff');txt('Here are 3',cols[0]+10,360,20,'#223',undefined,500);txt('simple steps ✓',cols[0]+10,392,20,'#223',undefined,500)}x.restore();
+   const a2=out((t-.6)/.5);x.save();x.globalAlpha=a2;rr(cols[1]-150,180,300,360,24,'rgba(255,255,255,.1)');txt('Translates',cols[1],220,28,C.gold);
+   const words=['Bonjour','Hola','Hallo','Ciao','Olá'];txt('Hello',cols[1],290,38,'#fff');txt('↓',cols[1],345,34,C.soft);
+   txt(words[Math.floor(t*2.5)%5],cols[1],405,38,C.gold);x.restore();
+   const a3=out((t-1.1)/.5);x.save();x.globalAlpha=a3;rr(cols[2]-150,180,300,360,24,'rgba(255,255,255,.1)');txt('Tasks',cols[2],220,28,C.green);
+   ['Send invoice','Book meeting','Update report','Order supplies'].forEach((s,i)=>{const py=280+i*60,done=t>1.6+i*.45;
+     rr(cols[2]-120,py-16,32,32,8,done?C.green:'transparent','#fff',2);if(done)txt('✓',cols[2]-104,py+1,22,'#fff');txt(s,cols[2]-74,py,20,done?C.soft:'#fff','left',500)});x.restore();
+   txt('Always ready to help',640,100,34,C.ink)},
+ // 8 Frees you to lead
+ t=>{const a=out(t/.8);
+   person(640,300,1.25,'#3a7bd5',1,a);
+   [[380,440,'#ff8fa3'],[500,480,'#ffc857'],[780,480,'#4fd1c5'],[900,440,'#b9a8ff']].forEach(([px,py,c],i)=>{const b=out((t-.4-i*.15)/.5);person(px,py+(1-b)*40,.8,c,1,b)});
+   const k=pop((t-1.4)/.6);if(t>1.4){x.save();x.translate(640,120);x.scale(k,k);txt('AI: your thinking partner',0,0,46,C.gold);x.restore()}
+   if(t>2.2){x.globalAlpha=out((t-2.2)/.6);txt('Less paperwork · Better decisions · More time to lead',640,185,24,C.soft,'center',500);x.globalAlpha=1}
+   aiCore(1120,330,45,t,.5)}
+];
+
+function caption(i,lt){const a=clamp(lt/.35)*clamp((SCENE-lt)/.25);if(a<=0)return;x.save();x.globalAlpha=a;
+  x.font='600 30px "DejaVu Sans", Arial';const w=x.measureText(CAPTIONS[i]).width+60;
+  rr(640-w/2,640,w,56,28,'rgba(0,0,0,.6)');txt(CAPTIONS[i],640,669,30,'#fff','center',600);x.restore()}
+
+function render(t){x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;bg(t);
+  const i=Math.min(scenes.length-1,Math.floor(t/SCENE)),lt=t-i*SCENE;
+  const fade=clamp(lt/.3)*(i==scenes.length-1?1:clamp((SCENE-lt)/.3));
+  x.save();x.globalAlpha=fade;scenes[i](lt);x.restore();caption(i,lt);
+  if(t>TOTAL-.6){x.fillStyle=`rgba(0,0,0,${clamp((t-(TOTAL-.6))/.6)})`;x.fillRect(0,0,W,H)}}
+window.render=render;window.TOTAL=TOTAL;
+// live preview when opened directly
+if(!location.search.includes('frames')){const s=performance.now();(function loop(){render(((performance.now()-s)/1000)%TOTAL);requestAnimationFrame(loop)})()}
+</script></body></html>
