@@ -61,7 +61,7 @@ const SCENES=[
  (lt,d)=>{const a=out(lt/.7);x.save();x.globalAlpha=a;x.translate(0,(1-a)*40);
    card(90,330,900,420);avatar(250,540,100,'AN','#6d5efc','#22d3ee');
    T('Abraham Abdullah',390,445,50,C.cardInk,800);T('Navo',390,505,50,C.cardInk,800);T('Head of Operations',390,570,32,C.cardSub,500);pill('50 employees',390,632,C.brand,'#eeecff',26);x.restore();
-   T('Her team',90,860,30,C.sub,600);T('50 people · 7 departments',W-90,860,30,C.sub,500,'right');
+   T('The team',90,860,30,C.sub,600);T('50 people · 7 departments',W-90,860,30,C.sub,500,'right');
    const depts=Object.keys(DEPT);for(let i=0;i<50;i++){const col=i%10,row=Math.floor(i/10),b=back((lt-.6-i*.035)/.4);if(b<=0)continue;
      const px=144+col*88,py=960+row*100;x.save();x.translate(px,py);x.scale(b,b);circ(0,0,34,DEPT[depts[i%7]]);circ(0,-8,11,'rgba(255,255,255,.95)');x.beginPath();x.arc(0,22,20,Math.PI,0);x.fillStyle='rgba(255,255,255,.95)';x.fill();x.restore()}},
  // 2. Inbox: 50 reports arrive
