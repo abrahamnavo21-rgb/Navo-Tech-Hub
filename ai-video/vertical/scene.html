@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>AI at Work — Vertical</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/inter-latin-400-normal.woff2)}
+@font-face{font-family:Inter;font-weight:500;src:url(fonts/inter-latin-500-normal.woff2)}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-latin-600-normal.woff2)}
+@font-face{font-family:Inter;font-weight:700;src:url(fonts/inter-latin-700-normal.woff2)}
+@font-face{font-family:Inter;font-weight:800;src:url(fonts/inter-latin-800-normal.woff2)}
+html,body{margin:0;background:#070b18}canvas{display:block;height:100vh;width:auto;margin:auto}
+</style></head>
+<body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="timings.js"></script>
+<script>
+const W=1080,H=1920,cv=document.getElementById('c'),x=cv.getContext('2d');
+const TM=window.TIMINGS, LINES=TM.lines, TOTAL=TM.total;
+const C={bgA:'#070b18',bgB:'#101a3c',ink:'#ffffff',sub:'#9aa6c8',dim:'#5d6a90',card:'#ffffff',cardInk:'#0f172a',cardSub:'#64748b',
+  line:'#e5e9f2',tint:'#f4f6fb',brand:'#6d5efc',brand2:'#22d3ee',red:'#ef4444',redBg:'#fdecec',amber:'#f59e0b',green:'#10b981',greenBg:'#e7f8f1',blue:'#3b82f6',hi:'#facc15'};
+const F=(w,s)=>`${w} ${s}px Inter, sans-serif`;
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
+const out=t=>1-Math.pow(1-clamp(t),3), io=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+const back=t=>{t=clamp(t);const c=1.4;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
+function rr(px,py,w,h,r,fill,stroke,lw=2){x.beginPath();x.roundRect(px,py,w,h,r);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.lineWidth=lw;x.strokeStyle=stroke;x.stroke()}}
+function circ(px,py,r,fill,stroke,lw=2){x.beginPath();x.arc(px,py,r,0,Math.PI*2);if(fill){x.fillStyle=fill;x.fill()}if(stroke){x.lineWidth=lw;x.strokeStyle=stroke;x.stroke()}}
+function T(s,px,py,size,color,weight=600,align='left'){x.font=F(weight,size);x.fillStyle=color;x.textAlign=align;x.textBaseline='middle';x.fillText(s,px,py)}
+function card(px,py,w,h,r=36,fill=C.card){x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=50;x.shadowOffsetY=20;rr(px,py,w,h,r,fill);x.restore()}
+function grad(x0,y0,x1,y1,a,b){const g=x.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+function avatar(px,py,r,initials,c1,c2){circ(px,py,r,grad(px-r,py-r,px+r,py+r,c1,c2));T(initials,px,py+1,r*.78,'#fff',700,'center')}
+function check(px,py,s,c='#fff'){x.save();x.strokeStyle=c;x.lineWidth=s*.18;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(px-s*.35,py);x.lineTo(px-s*.08,py+s*.28);x.lineTo(px+s*.4,py-s*.3);x.stroke();x.restore()}
+function pill(s,px,py,fg,bg,size=24,align='left'){x.font=F(700,size);const w=x.measureText(s).width+size*1.1,h=size*1.7;const ox=align==='right'?px-w:align==='center'?px-w/2:px;rr(ox,py-h/2,w,h,h/2,bg);T(s,ox+w/2,py+1,size,fg,700,'center');return w}
+function wrapText(s,px,py,maxW,size,color,weight=500,lh=1.45){x.font=F(weight,size);let line='',ly=py;for(const w of s.split(' ')){const t=line?line+' '+w:w;if(x.measureText(t).width>maxW&&line){T(line,px,ly,size,color,weight);line=w;ly+=size*lh}else line=t}T(line,px,ly,size,color,weight);return ly}
+function sparkle(px,py,r,fill){x.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,rad=i%2?r*.28:r;x.lineTo(px+Math.cos(a)*rad,py+Math.sin(a)*rad)}x.closePath();x.fillStyle=fill;x.fill()}
+function aiOrb(px,py,r,t,glow=1){const g=x.createRadialGradient(px,py,0,px,py,r*2.6);g.addColorStop(0,`rgba(109,94,252,${.5*glow})`);g.addColorStop(1,'rgba(109,94,252,0)');x.fillStyle=g;x.fillRect(px-r*3,py-r*3,r*6,r*6);
+  for(let k=0;k<3;k++){x.save();x.translate(px,py);x.rotate(t*(.4+k*.25)*(k%2?-1:1));x.strokeStyle=`rgba(167,160,255,${.5-k*.12})`;x.lineWidth=3;x.setLineDash([r*.5,r*.25]);x.beginPath();x.arc(0,0,r*(1.25+k*.28),0,Math.PI*2);x.stroke();x.restore()}
+  circ(px,py,r,grad(px-r,py-r,px+r,py+r,'#8b7dff','#22d3ee'));const s=1+.06*Math.sin(t*4);sparkle(px,py,r*.55*s,'#fff');sparkle(px+r*.42,py-r*.4,r*.18*s,'rgba(255,255,255,.85)')}
+
+// ---------- background, header, captions ----------
+function background(t){x.fillStyle=grad(0,0,W*.4,H,C.bgB,C.bgA);x.fillRect(0,0,W,H);
+  const g=x.createRadialGradient(W*.85,H*.18,0,W*.85,H*.18,800);g.addColorStop(0,'rgba(109,94,252,.22)');g.addColorStop(1,'rgba(109,94,252,0)');x.fillStyle=g;x.fillRect(0,0,W,H);
+  const g2=x.createRadialGradient(W*.1,H*.75,0,W*.1,H*.75,700);g2.addColorStop(0,'rgba(34,211,238,.12)');g2.addColorStop(1,'rgba(34,211,238,0)');x.fillStyle=g2;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(255,255,255,.035)';x.lineWidth=1;const off=(t*12)%60;for(let gx=0;gx<=W;gx+=60){x.beginPath();x.moveTo(gx,0);x.lineTo(gx,H);x.stroke()}for(let gy=-60;gy<=H;gy+=60){x.beginPath();x.moveTo(0,gy+off);x.lineTo(W,gy+off);x.stroke()}}
+function header(t,idx,frac){sparkle(84,130,22,grad(60,108,108,152,'#8b7dff','#22d3ee'));T('AI AT WORK',120,131,28,C.ink,800);T('A day with Grace',W-70,131,26,C.sub,500,'right');
+  const n=LINES.length,gap=10,sw=(W-140-gap*(n-1))/n;for(let i=0;i<n;i++){const px=70+i*(sw+gap);rr(px,186,sw,6,3,'rgba(255,255,255,.15)');const f=i<idx?1:i>idx?0:frac;if(f>0)rr(px,186,sw*f,6,3,'#fff')}}
+// split each narration line into caption chunks with per-word times
+const CHUNKS=[];LINES.forEach(L=>{const words=L.text.split(' '),wt=words.map(w=>w.length+2),sum=wt.reduce((a,b)=>a+b,0);let tt=L.start,cur=[];
+  words.forEach((w,i)=>{const d=(L.end-L.start)*wt[i]/sum;cur.push({w,s:tt,e:tt+d});tt+=d;const brk=/[.,:;]$/.test(w)&&cur.length>=3;const left=words.length-1-i;if(((cur.map(o=>o.w).join(' ').length>=20||brk)&&left!==1)||left===0){CHUNKS.push(cur);cur=[]}})});
+function captions(t){const ch=CHUNKS.find(c=>t>=c[0].s-.05&&t<c[c.length-1].e+.25);if(!ch)return;const a=clamp((t-ch[0].s+.05)/.15);
+  let fs=56;x.font=F(800,fs);const raw=()=>ch.reduce((s,o)=>s+x.measureText(o.w).width,0)+(x.measureText(' ').width+14)*(ch.length-1);while(raw()>960&&fs>44){fs-=2;x.font=F(800,fs)}const sp=x.measureText(' ').width+14,maxW=960;const rows=[[]];let rw=0;ch.forEach(o=>{o.wd=x.measureText(o.w).width;if(rw+o.wd>maxW&&rows[rows.length-1].length){rows.push([]);rw=0}rows[rows.length-1].push(o);rw+=o.wd+sp});
+  const lh=78,top=1640-(rows.length-1)*lh/2;x.save();x.globalAlpha=a;
+  rows.forEach((r,ri)=>{const tw=r.reduce((s,o)=>s+o.wd,0)+sp*(r.length-1);let px=W/2-tw/2;const py=top+ri*lh;
+    r.forEach(o=>{const active=t>=o.s&&t<o.e,done=t>=o.e;if(active){rr(px-12,py-38,o.wd+24,76,16,C.brand)}
+      x.font=F(800,fs);x.textAlign='left';x.textBaseline='middle';x.lineWidth=10;x.strokeStyle='rgba(0,0,0,.35)';x.lineJoin='round';if(!active)x.strokeText(o.w,px,py+2);
+      x.fillStyle=active||done?'#fff':'rgba(255,255,255,.55)';x.fillText(o.w,px,py+2);px+=o.wd+sp})});x.restore()}
+
+// ---------- data ----------
+const PEOPLE=[['Daniel Owusu','DO','Sales','Weekly sales report','#f97316','#fb923c'],['Amara Lee','AL','Finance','Q4 budget forecast','#0ea5e9','#38bdf8'],['Kofi Mensah','KM','IT','Server status: Branch B','#8b5cf6','#a78bfa'],['Sofia Martins','SM','Support','Customer tickets summary','#ec4899','#f472b6'],['James Carter','JC','HR','Hiring pipeline update','#14b8a6','#2dd4bf'],['Lina Park','LP','Marketing','Campaign performance','#eab308','#facc15'],['Samuel Boateng','SB','Logistics','Delivery schedule','#22c55e','#4ade80'],['Nadia Rahman','NR','Finance','Expense approvals','#0ea5e9','#38bdf8'],['Tom Becker','TB','Sales','Client pipeline','#f97316','#fb923c'],['Ama Asante','AA','Support','Satisfaction survey','#ec4899','#f472b6']];
+const DEPT={Sales:'#f97316',Finance:'#0ea5e9',IT:'#8b5cf6',Support:'#ec4899',HR:'#14b8a6',Marketing:'#ca8a04',Logistics:'#16a34a'};
+
+// ---------- scenes (lt = local time, d = scene duration) ----------
+const SCENES=[
+ // 1. Meet Grace
+ (lt,d)=>{const a=out(lt/.7);x.save();x.globalAlpha=a;x.translate(0,(1-a)*40);
+   card(90,330,900,420);avatar(250,540,100,'G','#6d5efc','#22d3ee');
+   T('Grace',390,480,64,C.cardInk,800);T('Head of Operations',390,548,34,C.cardSub,500);pill('50 employees',390,618,C.brand,'#eeecff',26);x.restore();
+   T('Her team',90,860,30,C.sub,600);T('50 people · 7 departments',W-90,860,30,C.sub,500,'right');
+   const depts=Object.keys(DEPT);for(let i=0;i<50;i++){const col=i%10,row=Math.floor(i/10),b=back((lt-.6-i*.035)/.4);if(b<=0)continue;
+     const px=144+col*88,py=960+row*100;x.save();x.translate(px,py);x.scale(b,b);circ(0,0,34,DEPT[depts[i%7]]);circ(0,-8,11,'rgba(255,255,255,.95)');x.beginPath();x.arc(0,22,20,Math.PI,0);x.fillStyle='rgba(255,255,255,.95)';x.fill();x.restore()}},
+ // 2. Inbox: 50 reports arrive
+ (lt,d)=>{card(70,290,940,1180);T('Inbox',120,370,48,C.cardInk,800);const n=Math.min(50,Math.floor(out(lt/(d*.8))*50));
+   pill(n+' new reports',960,372,'#fff',C.red,26,'right');rr(70,430,940,2,0,C.line);
+   x.save();x.beginPath();x.rect(70,432,940,1030);x.clip();const scroll=Math.max(0,lt-1.2)*70;
+   for(let i=0;i<16;i++){const p=PEOPLE[i%PEOPLE.length],py=432+i*128-scroll+64,ap=out((lt-i*.18)/.35);if(ap<=0||py<370||py>1530)continue;
+     x.save();x.globalAlpha=ap;x.translate((1-ap)*80,0);avatar(150,py,42,p[1],p[4],p[5]);T(p[0],215,py-22,32,C.cardInk,700);T(p[3],215,py+22,28,C.cardSub,500);
+     pill(p[2],960,py-20,DEPT[p[2]],'#f1f4fa',22,'right');T(`${8+Math.floor(i/3)}:${String((i*7)%60).padStart(2,'0')} AM`,960,py+24,22,C.cardSub,500,'right');circ(100,py,7,C.blue);
+     rr(120,py+62,860,1.5,0,C.line);x.restore()}x.restore()},
+ // 3. A week of reading
+ (lt,d)=>{card(70,300,940,1060);T('Grace\u2019s week, before AI',120,380,40,C.cardInk,800);
+   const days=['Mon','Tue','Wed','Thu','Fri'];const hrs=['8','10','12','2','4'];hrs.forEach((h,i)=>T(h,120,520+i*160,24,C.cardSub,500));
+   days.forEach((dn,i)=>{const px=200+i*156;T(dn,px+66,460,28,C.cardInk,700,'center');rr(px,490,132,800,16,C.tint);
+     const f=out((lt-.3-i*.35)/.7);if(f>0){rr(px+6,496,120,640*f,12,'#fde2e2');rr(px+6,496,6,640*f,3,C.red);if(f>.4){T('Reading',px+22,540,22,'#b91c1c',700);T('reports',px+22,570,22,'#b91c1c',500)}}
+     if(f>.95){rr(px+6,1146,120,130,12,'#e8edf9');T('Other',px+22,1190,22,C.cardSub,600);T('work',px+22,1220,22,C.cardSub,500)}});
+   const hrsN=Math.round(out((lt-.3)/2.6)*32);card(250,1400,580,120,28,'#1c2547');T(hrsN+' hours',300,1460,46,'#fca5a5',800);T('spent on reports',560,1462,30,C.sub,500)},
+ // 4. AI reads everything
+ (lt,d)=>{aiOrb(540,760,130,lt);
+   for(let i=0;i<22;i++){const s=((lt*.9+i/22)%1),side=i%2?1:-1,sy=420+(i*97)%760;const k=io(s);const px=lerp(540+side*560,540,k),py=lerp(sy,760,k)+Math.sin(k*Math.PI)*-80;
+     x.save();x.globalAlpha=(1-k)*.95;x.translate(px,py);x.rotate((1-k)*.4*side);x.scale(1-k*.6,1-k*.6);rr(-70,-46,140,92,12,'#fff');rr(-50,-26,70,8,4,'#cbd2e4');rr(-50,-6,100,6,3,'#e2e6f0');rr(-50,10,90,6,3,'#e2e6f0');rr(-50,26,60,6,3,'#e2e6f0');x.restore()}
+   const p=out(lt/(d*.85));card(140,1130,800,300,32,'#141c3d');
+   x.save();x.translate(290,1280);circ(0,0,90,null,'rgba(255,255,255,.12)',16);x.beginPath();x.arc(0,0,90,-Math.PI/2,-Math.PI/2+Math.PI*2*p);x.strokeStyle=grad(-90,-90,90,90,'#8b7dff','#22d3ee');x.lineWidth=16;x.lineCap='round';x.stroke();T(Math.round(p*100)+'%',0,2,40,'#fff',800,'center');x.restore();
+   T(`${Math.round(p*50)} of 50`,430,1235,48,'#fff',800);T('reports analyzed',430,1290,32,C.sub,500);T(`\u23F1  ${(p*3).toFixed(1)} minutes`,430,1350,32,'#67e8f9',600)},
+ // 5. One-page brief
+ (lt,d)=>{card(70,290,940,1180);T('Daily Brief',120,375,48,C.cardInk,800);T('Prepared by AI · 8:42 AM',120,430,26,C.cardSub,500);sparkle(950,378,24,C.brand);
+   const tiles=[['50','Reports read',C.cardInk,C.tint],['2','Need attention',C.red,C.redBg],['48','On track',C.green,C.greenBg]];
+   tiles.forEach(([v,l,c,bg],i)=>{const a=out((lt-.2-i*.15)/.4);x.save();x.globalAlpha=a;rr(120+i*290,480,260,170,24,bg);T(v,150+i*290,545,64,c,800);T(l,150+i*290,615,26,C.cardSub,600);x.restore()});
+   const items=[[1,'Server outage at Branch B','IT · Kofi Mensah'],[1,'Budget approval due today','Finance · Amara Lee'],[0,'Sales up 12% this week','Sales · Daniel Owusu'],[0,'Hiring on schedule','HR · James Carter'],[0,'Deliveries on time','Logistics · Samuel Boateng']];
+   items.forEach(([u,s,m],i)=>{const a=out((lt-.9-i*.3)/.45);if(a<=0)return;const py=740+i*140;x.save();x.globalAlpha=a;x.translate((1-a)*60,0);
+     rr(120,py-55,840,115,22,u?C.redBg:'#fff',u?'#f8caca':C.line,2);circ(170,py,14,u?C.red:C.green);T(s,205,py-18,32,C.cardInk,700);T(m,205,py+24,25,C.cardSub,500);
+     if(u){const k=back((lt-2.2-i*.25)/.4);if(k>0){x.save();x.translate(930,py-18);x.scale(k,k);pill('PRIORITY',0,0,'#fff',C.red,20,'right');x.restore()}}x.restore()})},
+ // 6. Drafted replies, reviewed and sent
+ (lt,d)=>{card(70,290,940,900);T('Re: Weekly sales report',120,370,38,C.cardInk,800);avatar(150,455,32,'DO','#f97316','#fb923c');T('To: Daniel Owusu · Sales',200,455,28,C.cardSub,500);rr(70,510,940,2,0,C.line);
+   pill('\u2726 AI draft',120,570,C.brand,'#eeecff',24);
+   const pre='Hi Daniel, thanks for the report. Great result on the 12% growth. Let\u2019s review the new client pipeline together on ',oldW='Friday.',newW='Thursday at 10.',post=' Best, Grace';
+   const typed=clamp(lt/2.2),full=pre+oldW,n=Math.floor(typed*full.length);let body=full.slice(0,n);const editT=2.6,eP=clamp((lt-editT)/.8);
+   let shown=body;if(lt>editT){shown=pre+(eP<.4?oldW:newW)+(lt>editT+1?post:'')}
+   x.font=F(500,34);let line='',ly=650;const words=shown.split(' ');for(const w of words){const tt=line?line+' '+w:w;if(x.measureText(tt).width>820&&line){T(line,120,ly,34,'#1e293b',500);line=w;ly+=54}else line=tt}
+   T(line,120,ly,34,'#1e293b',500);
+   if(lt>editT){const hk=clamp((lt-editT)/.3)*clamp((editT+1.8-lt)/.3);if(hk>0){x.save();x.globalAlpha=hk;pill('\u270E Grace edited',120,ly+80,'#92400e','#fef3c7',24);x.restore()}}
+   const sendT=d-1.7,press=lt>sendT&&lt<sendT+.15?.93:1,sent=lt>sendT+.15;x.save();x.translate(840,1090);x.scale(press,press);rr(-130,-42,260,84,42,sent?C.green:C.brand);T(sent?'Sent':'Send',sent?14:0,2,32,'#fff',700,'center');if(sent)check(-50,2,34);x.restore();
+   T('Review time: 20 sec',120,1090,26,C.cardSub,500);
+   if(sent){const k=out((lt-sendT-.15)/.4);x.save();x.globalAlpha=k;x.translate(0,(1-k)*30);card(240,1250,600,96,48,'#141c3d');check(310,1298,30,'#34d399');T('Reply sent to Daniel',350,1299,30,'#fff',600);x.restore()}},
+ // 7. Beyond the office
+ (lt,d)=>{const seg=d/3;
+   // calendar
+   let a=out(lt/.5);x.save();x.globalAlpha=a;x.translate(0,(1-a)*40);card(70,280,940,400);T('Today',120,345,36,C.cardInk,800);pill('Planned by AI',960,347,C.brand,'#eeecff',22,'right');
+   [['7:00','Morning run',C.green],['9:30','Team stand-up',C.blue],['13:00','Lunch with family',C.amber],['15:00','Focus time',C.brand]].forEach(([tm,s,c],i)=>{const b=out((lt-.3-i*.2)/.4);x.save();x.globalAlpha=b;const py=420+i*62;T(tm,120,py,26,C.cardSub,600);rr(220,py-24,6,48,3,c);T(s,245,py,28,C.cardInk,600);x.restore()});x.restore();
+   // translation
+   a=out((lt-seg)/.5);if(a>0){x.save();x.globalAlpha=a;x.translate(0,(1-a)*40);card(70,720,940,400);T('Message from supplier',120,785,30,C.cardSub,600);pill('FR \u2192 EN',960,787,'#0e7490','#cffafe',22,'right');
+     rr(120,830,700,90,24,C.tint);T('\u00AB Livraison pr\u00E9vue lundi matin. \u00BB',150,876,30,C.cardInk,500);
+     const b=out((lt-seg-.7)/.5);x.save();x.globalAlpha=b;rr(260,950,700,120,24,grad(260,950,960,1070,'#6d5efc','#4f46e5'));T('\u201CDelivery scheduled for',290,990,30,'#fff',600);T('Monday morning.\u201D',290,1032,30,'#fff',600);x.restore();x.restore()}
+   // tasks
+   a=out((lt-seg*2)/.5);if(a>0){x.save();x.globalAlpha=a;x.translate(0,(1-a)*40);card(70,1160,940,340);T('Tasks',120,1225,36,C.cardInk,800);
+     ['Approve Branch B repair','Confirm Monday delivery','Send budget to Amara'].forEach((s,i)=>{const done=lt>seg*2+.6+i*.4;const py=1295+i*64;rr(120,py-20,40,40,10,done?C.green:'#fff',done?null:'#cbd5e1',3);if(done)check(140,py,26);T(s,185,py,30,done?C.cardSub:C.cardInk,600);if(done){x.font=F(600,30);rr(185,py-1,x.measureText(s).width,3,1,'#94a3b8')}});x.restore()}},
+ // 8. Freed to lead + end card
+ (lt,d)=>{const endT=LINES[LINES.length-1].end-BOUND[LINES.length-1]+.15,ea=clamp((lt-endT)/.6);
+   x.save();x.globalAlpha=1-ea;
+   const cx=540,cy=700;const a=out(lt/.6);x.save();x.globalAlpha*=a;
+   const team=PEOPLE.slice(0,6);team.forEach((p,i)=>{const ang=Math.PI*(1.12+i*0.152),r=330;const px=cx+Math.cos(ang)*-r*1.05,py=cy+380+Math.sin(ang)*-r*.55;const b=back((lt-.3-i*.12)/.45);if(b<=0)return;
+     x.strokeStyle='rgba(167,160,255,.35)';x.lineWidth=3;x.beginPath();x.moveTo(cx,cy+60);x.lineTo(px,py);x.stroke();x.save();x.translate(px,py);x.scale(b,b);avatar(0,0,52,p[1],p[4],p[5]);x.restore()});
+   circ(cx,cy,118,'rgba(109,94,252,.25)');avatar(cx,cy,96,'G','#6d5efc','#22d3ee');pill('Grace',cx,cy+150,'#fff',C.brand,28,'center');x.restore();
+   const chips=['Think','Decide','Lead'];chips.forEach((s,i)=>{const b=back((lt-1.6-i*.35)/.4);if(b<=0)return;x.save();x.translate(250+i*290,1390);x.scale(b,b);rr(-120,-50,240,100,50,'rgba(255,255,255,.08)','rgba(255,255,255,.25)');T(s,0,2,38,'#fff',700,'center');x.restore()});
+   x.restore();
+   if(ea>0){x.save();x.globalAlpha=ea;const k=out(ea);x.translate(0,(1-k)*40);aiOrb(540,640,90,lt,.8);
+     T('AI is your',540,880,72,'#fff',800,'center');x.font=F(800,84);x.fillStyle=grad(240,960,840,960,'#a5b4fc','#67e8f9');x.textAlign='center';x.fillText('thinking partner',540,975);
+     T('Less paperwork. Better decisions.',540,1100,36,C.sub,500,'center');T('More time for people.',540,1150,36,C.sub,500,'center');x.restore()}}
+];
+
+const BOUND=LINES.map((L,i)=>i===0?0:L.start-.35);BOUND.push(TOTAL);
+function render(t){x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;background(t);
+  let i=0;while(i<SCENES.length-1&&t>=BOUND[i+1])i++;const s=BOUND[i],d=BOUND[i+1]-s,lt=t-s;
+  const fin=clamp(lt/.35),fo=i===SCENES.length-1?1:clamp((d-lt)/.3);
+  x.save();x.globalAlpha=fin*fo;x.translate(0,(1-out(fin))*30);SCENES[i](lt,d);x.restore();
+  header(t,i,clamp(lt/d));captions(t);
+  if(t<.35){x.fillStyle=`rgba(0,0,0,${1-t/.35})`;x.fillRect(0,0,W,H)}
+  if(t>TOTAL-.7){x.fillStyle=`rgba(0,0,0,${clamp((t-(TOTAL-.7))/.7)})`;x.fillRect(0,0,W,H)}}
+window.render=render;window.TOTAL=TOTAL;
+if(!location.search.includes('frames')){document.fonts.ready.then(()=>{const st=performance.now();(function loop(){render(((performance.now()-st)/1000)%TOTAL);requestAnimationFrame(loop)})()})}
+</script></body></html>
