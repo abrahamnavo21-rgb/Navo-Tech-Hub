@@ -19,9 +19,20 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:#06111f;font-fam
 svg text{font-family:Inter,sans-serif}
 .center .text{left:0;right:0;width:auto;text-align:center;top:560px}
 .center .bar{margin:34px auto 0}
+
+body.v{width:1080px;height:1920px}
+body.v #top{left:90px;right:90px;top:120px}
+body.v .text{left:90px;top:270px;width:900px}
+body.v .headline{font-size:84px}
+body.v .sub{font-size:36px}
+body.v .art{left:90px!important;right:auto!important;top:700px!important;width:900px!important;height:680px!important;transform:scale(.95)!important;transform-origin:top center}
+body.v #cap{bottom:330px;max-width:900px;width:max-content;white-space:normal;font-size:40px;padding:18px 32px}
+body.v .center .art{top:480px!important}
+body.v .center .headline{font-size:70px}
+body.v .center .text{left:40px;right:40px;width:auto;top:960px}
 </style></head>
 <body>
-<svg id="bg" viewBox="0 0 1920 1080">
+<svg id="bg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
  <defs>
   <radialGradient id="bgg" cx="70%" cy="40%" r="80%"><stop offset="0" stop-color="#0f2a47"/><stop offset=".55" stop-color="#081a2e"/><stop offset="1" stop-color="#040c17"/></radialGradient>
   <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse"><path d="M60 0H0V60" fill="none" stroke="#1d3a5c" stroke-width="1" opacity=".35"/></pattern>
@@ -41,6 +52,7 @@ svg text{font-family:Inter,sans-serif}
 <div id="cap"></div>
 <script>
 const TL = __TIMELINE__;
+if(location.hash==="#v")document.body.classList.add("v");
 const NS="http://www.w3.org/2000/svg";
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const P=(t,a,b)=>clamp((t-a)/(b-a));
