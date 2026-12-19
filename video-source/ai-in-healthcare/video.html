@@ -22,6 +22,10 @@ svg text{font-family:Inter,sans-serif}
 
 body.v{width:1080px;height:1920px}
 body.v #top{left:90px;right:90px;top:120px}
+body:not(.v) .art{top:110px;transform:scale(.92);transform-origin:top center}
+body:not(.v) .text{top:250px}
+body:not(.v) .center .text{top:580px}
+body:not(.v) #cap{bottom:205px;font-size:32px;padding:12px 30px}
 body.v .text{left:90px;top:270px;width:900px}
 body.v .headline{font-size:84px}
 body.v .sub{font-size:36px}
@@ -30,6 +34,11 @@ body.v #cap{bottom:330px;max-width:900px;width:max-content;white-space:normal;fo
 body.v .center .art{top:480px!important}
 body.v .center .headline{font-size:70px}
 body.v .center .text{left:40px;right:40px;width:auto;top:960px}
+
+#host{position:absolute;left:50%;bottom:28px;width:150px;height:150px;margin-left:-75px;border-radius:50%;padding:6px;background:linear-gradient(135deg,#4fd1c5,#60a5fa);box-shadow:0 0 40px rgba(79,209,197,.35)}
+#host img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;border:4px solid #06111f}
+body.v #host{bottom:90px;width:250px;height:250px;margin-left:-125px}
+body.v #cap{bottom:390px}
 </style></head>
 <body>
 <svg id="bg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" width="100%" height="100%">
@@ -50,6 +59,7 @@ body.v .center .text{left:40px;right:40px;width:auto;top:960px}
 <div id="top"><div class="logo"><svg width="34" height="34" viewBox="0 0 34 34"><rect x="1" y="1" width="32" height="32" rx="9" fill="none" stroke="#4fd1c5" stroke-width="2"/><path d="M17 9v16M9 17h16" stroke="#4fd1c5" stroke-width="3" stroke-linecap="round"/></svg>AI IN HEALTHCARE</div><div id="chap">01 / 14</div></div>
 <div id="stage"></div>
 <div id="cap"></div>
+<div id="host"><img src="host.jpg"></div>
 <script>
 const TL = __TIMELINE__;
 if(location.hash==="#v")document.body.classList.add("v");
@@ -353,6 +363,7 @@ window.render=function(t){
     }
   });
   document.getElementById('chap').textContent=String(ci+1).padStart(2,'0')+' / '+String(scenes.length).padStart(2,'0');
+  {const h=document.getElementById('host');const k=back(P(t,0.4,1.1));h.style.opacity=clamp(P(t,0.4,0.8));h.style.transform=`scale(${k})`;}
   // captions
   const cap=document.getElementById('cap');let cur=null;
   TL.lines.forEach(l=>{if(t>=l.start-0.15&&t<=l.start+l.dur+0.35)cur=l});
