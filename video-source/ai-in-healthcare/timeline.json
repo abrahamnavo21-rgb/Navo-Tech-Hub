@@ -1,0 +1,95 @@
+{
+ "total": 64.617,
+ "lines": [
+  {
+   "key": "hook",
+   "text": "Hospitals are running out of time.",
+   "dur": 1.92,
+   "start": 1.0
+  },
+  {
+   "key": "hook2",
+   "text": "Every day, more patients arrive needing answers.",
+   "dur": 2.7306666666666666,
+   "start": 3.27
+  },
+  {
+   "key": "records",
+   "text": "Doctors and nurses search through endless records to find them.",
+   "dur": 3.8186666666666667,
+   "start": 6.751
+  },
+  {
+   "key": "ai",
+   "text": "Artificial intelligence is changing that story.",
+   "dur": 2.9013333333333335,
+   "start": 11.319
+  },
+  {
+   "key": "imaging",
+   "text": "It reads X-rays and scans in seconds, and flags early signs a doctor might miss.",
+   "dur": 5.12,
+   "start": 14.971
+  },
+  {
+   "key": "warning",
+   "text": "It watches vital signs, and warns nurses before a patient's condition gets worse.",
+   "dur": 5.013333333333334,
+   "start": 20.841
+  },
+  {
+   "key": "surgery",
+   "text": "It helps surgeons guide robotic tools with greater precision.",
+   "dur": 3.6906666666666665,
+   "start": 26.604
+  },
+  {
+   "key": "history",
+   "text": "It pulls a patient's full history into one clear view.",
+   "dur": 3.1146666666666665,
+   "start": 31.045
+  },
+  {
+   "key": "drugs",
+   "text": "It speeds up the search for new medicines.",
+   "dur": 2.24,
+   "start": 34.909
+  },
+  {
+   "key": "planning",
+   "text": "It predicts busy days, so hospitals can plan beds and staff.",
+   "dur": 3.84,
+   "start": 37.899
+  },
+  {
+   "key": "remote",
+   "text": "Smart wearables let doctors care for patients at home.",
+   "dur": 3.264,
+   "start": 42.489
+  },
+  {
+   "key": "assistant",
+   "text": "Virtual assistants answer patients' questions at any hour.",
+   "dur": 3.7546666666666666,
+   "start": 46.503
+  },
+  {
+   "key": "admin",
+   "text": "And it handles the paperwork, so carers can care.",
+   "dur": 2.8373333333333335,
+   "start": 51.008
+  },
+  {
+   "key": "human",
+   "text": "AI does not replace doctors. It gives them time back for their patients.",
+   "dur": 4.48,
+   "start": 54.595
+  },
+  {
+   "key": "end",
+   "text": "That is the future of healthcare.",
+   "dur": 1.792,
+   "start": 59.825
+  }
+ ]
+}
