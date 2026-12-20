@@ -8,12 +8,32 @@ from make_video import (W, H, FPS, TOP, BOT, NAVY, CORAL, GOLD, WHITE, F, rr, ct
 
 D = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.join(D, "photos")
-OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad_Luganda.mp4"
+OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad_Action.mp4"
 AH = BOT - TOP  # 850
 
 PICK = {"maya": "maya_23", "favor": "favor_11", "faith": "faith_11", "shop": "shop_11", "product": "product_23",
         "phone": "phone_23", "story1": "story1_11", "story2": "story2_11", "story3": "story3_11",
-        "story4": "story4_11", "story5": "story5_11"}
+        "story4": "story4_11", "story5": "story5_11",
+        "maya_meeting": "maya_meeting_11", "maya_poster": "maya_poster_11", "maya_tablet": "maya_tablet_23",
+        "maya_till": "maya_till_23", "favor_fold": "favor_fold_11", "favor_measure": "favor_measure_11",
+        "favor_tags": "favor_tags_11", "favor_train": "favor_train_11", "faith_carry": "faith_carry_11",
+        "faith_count": "faith_count_23", "faith_shelf": "faith_shelf_11", "faith_label": "faith_label_11",
+        "buy_sarah_pay": "buy_sarah_pay_11", "buy_man": "buy_man_23", "buy_mother": "buy_mother_23",
+        "buy_student": "buy_student_11", "buy_elder": "buy_elder_11", "buy_friends": "buy_friends_23",
+        "buy_leave": "buy_leave_11"}
+
+# action montages: (photo, on-screen action label)
+SEQ = {
+ "title": [("maya", None), ("maya_poster", "Maya puts up the new advert poster"), ("maya_tablet", "Maya checks the day's sales")],
+ "floor": [("favor", None), ("favor_fold", "Favor folds and arranges the display"), ("favor_measure", "Favor measures a customer's size"),
+           ("favor_tags", "Favor checks the price tags"), ("favor_train", "Favor trains a sales assistant")],
+ "stock": [("faith_carry", "Faith carries in new stock"), ("faith_count", "Faith counts every box"),
+           ("faith_shelf", "Faith fills the shelves"), ("faith_label", "Faith labels each size")],
+ "story4": [("story4", "Maya hands Sarah her LINCE bag"), ("buy_sarah_pay", "Sarah pays with mobile money"), ("maya_till", "Maya prints the receipt")],
+ "buyers": [("buy_man", "A father chooses vests"), ("buy_mother", "A mother shops with her son"),
+            ("buy_student", "A student picks his favourite"), ("buy_elder", "A grandmother picks soft cotton"),
+            ("buy_friends", "Friends shop together"), ("buy_leave", "Happy buyers head home")],
+}
 
 def cover(im, w, h):
     s = max(w / im.width, h / im.height)
@@ -22,7 +42,7 @@ def cover(im, w, h):
     return im.crop((x, y, x + w, y + h))
 
 SRC = {k: cover(Image.open(os.path.join(IMG, v + ".png")).convert("RGB"), int(W * 1.12), int(AH * 1.12)) for k, v in PICK.items()}
-BLUR = {k: SRC[k].filter(ImageFilter.GaussianBlur(10)) for k in ("shop", "phone")}
+BLUR = {k: SRC[k].filter(ImageFilter.GaussianBlur(10)) for k in ("shop", "phone", "maya_meeting")}
 
 def kb(img, p, zoom_in=True, pan=0):
     """Ken Burns: crop from the 1.12x source."""
@@ -86,9 +106,29 @@ def scene(s, t):
         return img
     base = {"title": "maya", "floor": "favor", "stock": "faith", "steps": "shop", "product": "product",
             "channels": "phone"}.get(sc, sc)
-    src = BLUR["shop"] if sc == "steps" else SRC[base]
-    img.paste(kb(src, p, zoom_in=(hash(sc) % 2 == 0), pan=0.4), (0, TOP))
+    act = None
+    if sc in SEQ:
+        seq = SEQ[sc]; n = len(seq); k = min(n - 1, int(p * n)); sub = p * n - k
+        dur_sub = (g1 - g0) / n
+        frame = kb(SRC[seq[k][0]], sub, zoom_in=(k % 2 == 0), pan=0.5)
+        into = sub * dur_sub
+        if k > 0 and into < 0.4:
+            prevf = kb(SRC[seq[k - 1][0]], 1.0, zoom_in=((k - 1) % 2 == 0), pan=0.5)
+            frame = Image.blend(prevf, frame, into / 0.4)
+        img.paste(frame, (0, TOP)); act = seq[k][1]
+    else:
+        src = BLUR["maya_meeting"] if sc == "steps" else SRC[base]
+        img.paste(kb(src, p, zoom_in=(len(sc) % 2 == 0), pan=0.4), (0, TOP))
     d = ImageDraw.Draw(img)
+    if act:
+        ay = TOP + (90 if sc.startswith("story") else 24)
+        f = F(24); tw = d.textlength(act, font=f)
+        rr(d, [24, ay, 24 + tw + 70, ay + 48], 24, (255, 255, 255))
+        d.ellipse([38, ay + 15, 56, ay + 33], fill=CORAL)
+        d.text((66, ay + 24), act, font=f, fill=NAVY, anchor="lm")
+    if sc == "buyers":
+        chip(d, 24, TOP + 84, "OUR BUYERS", GOLD, NAVY, size=22)
+        lower_third(d, "Maya")
     if sc == "title":
         a = ease(lt / .8)
         yy = TOP + 560 + 30 * (1 - a)
@@ -97,11 +137,9 @@ def scene(s, t):
         ctext(d, (360, yy + 97), "every day", F(36), CORAL)
         lower_third(d, "Maya")
     elif sc == "floor":
-        lower_third(d, "Favor"); chip(d, 430, TOP + 30, "Right fit", CORAL, size=24)
+        lower_third(d, "Favor")
     elif sc == "stock":
         lower_third(d, "Faith")
-        for i, (tx, c) in enumerate((("Counted", NAVY), ("Clean", NAVY), ("Ready in stock", CORAL))):
-            chip(d, [30, 200, 340][i], TOP + 30, tx, c, size=24)
     elif sc == "steps":
         rr(d, [40, TOP + 30, 680, TOP + 110], 20, NAVY)
         ctext(d, (360, TOP + 70), "HOW TO ADVERTISE A PRODUCT", F(30), WHITE)

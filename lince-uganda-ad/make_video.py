@@ -45,6 +45,8 @@ SCRIPT = [
  ("Maya", "story4", "Thank you for shopping with LINCE! Buy three, and the fourth is free. Please tell a friend!", {}),
  ("Sarah", "story5", "Kirungi nnyo! Nja kubuulira mikwano gyange.", {"lg": True, "en": "It is very good! I will tell my friends."}),
  ("Sarah", "story5", "I will! I love it. Comfort starts here.", {}),
+ ("Maya", "buyers", "Abaguzi baffe bonna basanyufu!", {"lg": True, "en": "All our buyers are happy!"}),
+ ("Maya", "buyers", "Every day, all kinds of buyers come to LINCE: fathers, mothers with their children, students, grandmothers, and friends shopping together. Everyone leaves happy.", {}),
  ("Maya", "end", "Mujje e LINCE, Kampala! Webale nnyo.", {"lg": True, "en": "Come to LINCE, Kampala! Thank you very much."}),
  ("Maya", "end", "That is advertising: a clear message, a good offer, and a team ready to serve. LINCE Undergarments, Kampala. Comfort starts here!", {}),
 ]
