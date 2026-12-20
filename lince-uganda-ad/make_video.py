@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS = 720, 1280, 24
 D = os.path.dirname(os.path.abspath(__file__))
 AUD = os.path.join(D, "audio"); os.makedirs(AUD, exist_ok=True)
-VO = os.path.join(D, "voices")
+VO = os.path.join(D, "voices")  # Piper voices from huggingface.co/rhasspy/piper-voices
 OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad.mp4"
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
