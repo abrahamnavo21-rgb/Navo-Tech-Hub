@@ -24,48 +24,49 @@ NAMECOL = {"Maya": (120, 170, 255), "Favour": CORAL, "Faith": GOLD, "Sarah": (31
 
 # (speaker, scene, text, extra)
 SCRIPT = [
- ("Maya", "title", "Mwasibye mutya! Tukwaniriza ku LINCE.", {"lg": True, "en": "Hello! We welcome you to LINCE."}),
+ ("Maya", "title", "Mwasibye mutya! Tubaaniriza ku dduuka lya LINCE.", {"lg": True, "say": "Mwasibye mutya! Tubaaniriza ku dduuka lya Linse.", "en": "Good day! We welcome you to the LINCE shop."}),
  ("Maya", "title", "Welcome to LINCE Undergarments, here in Kampala, Uganda. Comfort you can feel, every day.", {}),
- ("Maya", "team", "Nze Maya, CEO wa LINCE.", {"lg": True, "en": "I am Maya, the CEO of LINCE."}),
+ ("Maya", "team", "Nze Maya, nkulira kampuni ya LINCE.", {"lg": True, "say": "Nze Maaya, nkulira kampuni ya Linse.", "en": "I am Maya, I head the LINCE company."}),
  ("Maya", "team", "I am Maya, the CEO of LINCE. Let me introduce our team.", {}),
- ("Favour", "floor", "Nze Favour. Nkuyamba okufuna sayizi entuufu.", {"lg": True, "en": "I am Favour. I help you get the right size."}),
+ ("Favour", "floor", "Nze Favour. Nkuyamba okufuna sayizi ekutuukira.", {"lg": True, "say": "Nze Feeva. Nkuyamba okufuna sayizi ekutuukira.", "en": "I am Favour. I help you find the size that fits you."}),
  ("Favour", "floor", "Hello! I am Favour, the sales assistant. I welcome every customer, and I help them find the right fit.", {}),
- ("Faith", "stock", "Nze Faith, maneja wa LINCE.", {"lg": True, "en": "I am Faith, the manager of LINCE."}),
+ ("Faith", "stock", "Nze Faith. Nze maneja w'edduuka lino.", {"lg": True, "say": "Nze Feesi. Nze mmaneja w'edduuka lino.", "en": "I am Faith, the manager of this shop."}),
  ("Faith", "stock", "And I am Faith, the manager. I run the shop every day, and I make sure every size is counted and ready in stock.", {}),
  ("Maya", "steps", "So, how do we advertise a product? Step one: know your product. Step two: know your customer. Step three: share one clear message, everywhere they look.", {}),
  ("Favour", "product", "Here is a clear example. Our product: the LINCE everyday cotton pack. Our message: soft, comfortable, and made for every day.", {}),
  ("Maya", "channels", "We share it on WhatsApp status, on social media, and on a poster at the shop door. And we add an offer, for example: buy three, get one free.", {}),
- ("Sarah", "story1", "Mwasibye mutya! Mulina sayizi yange?", {"lg": True, "en": "Hello! Do you have my size?"}),
+ ("Sarah", "story1", "Mwasibye mutya! Nalabye ekirango kya LINCE ku WhatsApp. Mulina sayizi yange?", {"lg": True, "say": "Mwasibye mutya! Nalabye ekirango kya Linse ku Wasapu. Mulina sayizi yange?", "en": "Good day! I saw the LINCE advert on WhatsApp. Do you have my size?"}),
  ("Sarah", "story1", "Hello! I saw the LINCE advert on WhatsApp. Do you have my size?", {}),
- ("Favour", "story2", "Kale! Sayizi yo ye medium.", {"lg": True, "en": "Okay! Your size is medium."}),
+ ("Favour", "story2", "Yee, tugirina. Sayizi yo ye medium.", {"lg": True, "seed": 1, "say": "Yee, tugirina. Sayizi yo ye midiamu.", "en": "Yes, we have it! Your size is medium."}),
  ("Favour", "story2", "Yes, welcome! Let me help you. Medium is your perfect fit.", {}),
- ("Faith", "story3", "Kino kyo!", {"lg": True, "en": "This one is yours!"}),
+ ("Faith", "story3", "Kye kino! Kiggya nnyo.", {"lg": True, "say": "Kye kino! Kiggya nnyo.", "en": "Here it is! Brand new."}),
  ("Faith", "story3", "Here is a fresh medium pack, straight from the store.", {}),
- ("Maya", "story4", "Webale nnyo okugula ku LINCE!", {"lg": True, "en": "Thank you very much for buying at LINCE!"}),
+ ("Maya", "story4", "Webale nnyo okugula ewa LINCE! Buulirako ne mikwano gyo.", {"lg": True, "say": "Webale nnyo okugula ewa Linse! Buulirako ne mikwano gyo.", "en": "Thank you for buying at LINCE! Tell your friends too."}),
  ("Maya", "story4", "Thank you for shopping with LINCE! Buy three, and the fourth is free. Please tell a friend!", {}),
- ("Sarah", "story5", "Kirungi nnyo! Nja kubuulira mikwano gyange.", {"lg": True, "en": "It is very good! I will tell my friends."}),
+ ("Sarah", "story5", "Kirungi nnyo! Nja kubuulira ne mikwano gyange.", {"lg": True, "say": "Kirungi nnyo! Nja kubuulira ne mikwano gyange.", "en": "It is very good! I will tell my friends too."}),
  ("Sarah", "story5", "I will! I love it. Comfort starts here.", {}),
- ("Maya", "buyers", "Abaguzi baffe bonna basanyufu!", {"lg": True, "en": "All our buyers are happy!"}),
+ ("Maya", "buyers", "Abaguzi baffe bonna bava wano nga basanyufu!", {"lg": True, "say": "Abaguzi baffe bonna bava wano nga basanyufu!", "en": "All our buyers leave here happy!"}),
  ("Maya", "buyers", "Every day, all kinds of buyers come to LINCE: fathers, mothers with their children, students, grandmothers, and friends shopping together. Everyone leaves happy.", {}),
- ("Maya", "end", "Mujje e LINCE, Kampala! Webale nnyo.", {"lg": True, "en": "Come to LINCE, Kampala! Thank you very much."}),
+ ("Maya", "end", "Mujje mutulabe ku LINCE, mu Kampala! Webale nnyo.", {"lg": True, "say": "Mujje mutulabe ku Linse, mu Kampala! Webale nnyo.", "en": "Come and see us at LINCE, in Kampala! Thank you very much."}),
  ("Maya", "end", "That is advertising: a clear message, a good offer, and a team ready to serve. LINCE Undergarments, Kampala. Comfort starts here!", {}),
 ]
 
 # Luganda voice: Meta MMS-TTS (facebook/mms-tts-lug), pitch-shifted per character
-LG_PITCH = {"Maya": 1.35, "Favour": 1.5, "Faith": 1.42, "Sarah": 1.55}
+LG_PITCH = {"Maya": 1.18, "Favour": 1.28, "Faith": 1.22, "Sarah": 1.32}
 _lg = {}
-def luganda_tts(text, wav, pitch):
+def luganda_tts(text, wav, pitch, seed=0):
     import torch, scipy.io.wavfile as wf
     if not _lg:
         from transformers import VitsModel, AutoTokenizer
         _lg["m"] = VitsModel.from_pretrained("facebook/mms-tts-lug"); _lg["t"] = AutoTokenizer.from_pretrained("facebook/mms-tts-lug")
-    torch.manual_seed(0)
+    torch.manual_seed(seed)
+    _lg["m"].noise_scale = 0.4; _lg["m"].speaking_rate = 0.88
     with torch.no_grad():
         y = _lg["m"](**_lg["t"](text, return_tensors="pt")).waveform[0].numpy()
     raw = wav + ".raw.wav"
     wf.write(raw, _lg["m"].config.sampling_rate, (y / max(1e-6, abs(y).max()) * 0.8 * 32767).astype("int16"))
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", raw, "-af",
-                    f"rubberband=pitch={pitch}:formant=preserved,atempo=0.95", "-ar", "22050", "-ac", "1", wav], check=True)
+                    f"rubberband=pitch={pitch}:formant=preserved,highpass=f=80,loudnorm=I=-16:TP=-1.5", "-ar", "22050", "-ac", "1", wav], check=True)
     os.remove(raw)
 
 # ---------- audio ----------
@@ -73,10 +74,10 @@ segs = []
 PAD = 0.45
 for i, (sp, sc, tx, ex) in enumerate(SCRIPT):
     import hashlib
-    wav = os.path.join(AUD, hashlib.md5((sp + tx).encode()).hexdigest()[:12] + ".wav")
+    wav = os.path.join(AUD, hashlib.md5((sp + tx + ex.get("say", "") + str(LG_PITCH.get(sp)) + str(ex.get("seed", 0))).encode()).hexdigest()[:12] + ".wav")
     if not os.path.exists(wav):
         if ex.get("lg"):
-            luganda_tts(tx, wav, LG_PITCH[sp])
+            luganda_tts(ex.get("say", tx), wav, LG_PITCH[sp], ex.get("seed", 0))
         else:
             subprocess.run(["piper", "-m", os.path.join(VO, VOICES[sp] + ".onnx"), "-f", wav,
                             "--length_scale", "1.05"], input=tx.encode(), check=True, capture_output=True)
