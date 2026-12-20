@@ -11,7 +11,7 @@ IMG = os.path.join(D, "photos")
 OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad_Action.mp4"
 AH = BOT - TOP  # 850
 
-PICK = {"maya": "maya_23", "favor": "favor_11", "faith": "faith_11", "shop": "shop_11", "product": "product_23",
+PICK = {"maya": "maya_23", "favour": "favor_11", "faith": "faith_11", "shop": "shop_11", "product": "product_23",
         "phone": "phone_23", "story1": "story1_11", "story2": "story2_11", "story3": "story3_11",
         "story4": "story4_11", "story5": "story5_11",
         "maya_meeting": "maya_meeting_11", "maya_poster": "maya_poster_11", "maya_tablet": "maya_tablet_23",
@@ -24,11 +24,11 @@ PICK = {"maya": "maya_23", "favor": "favor_11", "faith": "faith_11", "shop": "sh
 
 # action montages: (photo, on-screen action label)
 SEQ = {
- "title": [("maya", None), ("maya_poster", "Maya puts up the new advert poster"), ("maya_tablet", "Maya checks the day's sales")],
- "floor": [("favor", None), ("favor_fold", "Favor folds and arranges the display"), ("favor_measure", "Favor measures a customer's size"),
-           ("favor_tags", "Favor checks the price tags"), ("favor_train", "Favor trains a sales assistant")],
- "stock": [("faith_carry", "Faith carries in new stock"), ("faith_count", "Faith counts every box"),
-           ("faith_shelf", "Faith fills the shelves"), ("faith_label", "Faith labels each size")],
+ "title": [("maya", None), ("maya_poster", "Maya puts up the new advert poster"), ("maya_tablet", "Maya, the CEO, reviews the day's sales")],
+ "floor": [("favour", None), ("favor_fold", "Favour folds and arranges the display"), ("favor_measure", "Favour measures a customer's size"),
+           ("favor_tags", "Favour checks the price tags"), ("favor_train", "Favour shows a shopper where to find her size")],
+ "stock": [("faith_carry", "Faith checks new stock arriving"), ("faith_count", "Faith keeps the stock records"),
+           ("faith_shelf", "Faith fills the shelves"), ("faith_label", "Faith makes sure every size is labelled")],
  "story4": [("story4", "Maya hands Sarah her LINCE bag"), ("buy_sarah_pay", "Sarah pays with mobile money"), ("maya_till", "Maya prints the receipt")],
  "buyers": [("buy_man", "A father chooses vests"), ("buy_mother", "A mother shops with her son"),
             ("buy_student", "A student picks his favourite"), ("buy_elder", "A grandmother picks soft cotton"),
@@ -57,7 +57,7 @@ def kb(img, p, zoom_in=True, pan=0):
 def triptych(t, speaker=None, p=0):
     im = Image.new("RGB", (W, AH), (245, 240, 232)); d = ImageDraw.Draw(im)
     pw = (W - 16) // 3
-    for i, n in enumerate(("Maya", "Favor", "Faith")):
+    for i, n in enumerate(("Maya", "Faith", "Favour")):
         src = SRC[n.lower()]
         crop = cover(src.crop((int(src.width * .12), 0, int(src.width * .88), src.height)), pw, AH - 210)
         x = 4 + i * (pw + 4); y = 190
@@ -104,7 +104,7 @@ def scene(s, t):
             ctext(d, (360, TOP + 68 - 30 * (1 - a)), "Visit LINCE, Kampala", F(42), GOLD)
             ctext(d, (360, TOP + 126 - 30 * (1 - a)), "Comfort starts here!", F(36), WHITE)
         return img
-    base = {"title": "maya", "floor": "favor", "stock": "faith", "steps": "shop", "product": "product",
+    base = {"title": "maya", "floor": "favour", "stock": "faith", "steps": "shop", "product": "product",
             "channels": "phone"}.get(sc, sc)
     act = None
     if sc in SEQ:
@@ -137,7 +137,7 @@ def scene(s, t):
         ctext(d, (360, yy + 97), "every day", F(36), CORAL)
         lower_third(d, "Maya")
     elif sc == "floor":
-        lower_third(d, "Favor")
+        lower_third(d, "Favour")
     elif sc == "stock":
         lower_third(d, "Faith")
     elif sc == "steps":
@@ -167,7 +167,7 @@ def scene(s, t):
             rr(d, [30, y, 690, y + 84], 18, WHITE, outline=CORAL, width=3)
             d.text((52, y + 42), k, font=F(26), fill=CORAL, anchor="lm")
             d.text((200, y + 42), v, font=F(25), fill=NAVY, anchor="lm")
-        lower_third(d, "Favor")
+        lower_third(d, "Favour")
     elif sc == "channels":
         ov = Image.new("RGBA", (W, H), (0, 0, 0, 0)); od = ImageDraw.Draw(ov)
         od.rectangle([0, TOP, W, BOT], fill=(10, 15, 30, 120)); img.paste(ov, (0, 0), ov); d = ImageDraw.Draw(img)
@@ -193,7 +193,7 @@ def scene(s, t):
             ctext(d, (360, TOP + 618), "(example offer)", F(18, False), WHITE)
         lower_third(d, "Maya")
     elif sc.startswith("story"):
-        steps = {"story1": "1. Sarah sees the advert", "story2": "2. Favor finds her fit",
+        steps = {"story1": "1. Sarah sees the advert", "story2": "2. Favour finds her fit",
                  "story3": "3. Faith brings the stock", "story4": "4. Maya serves at the counter",
                  "story5": "5. Sarah tells a friend"}
         chip(d, 24, TOP + 24, "EXAMPLE", GOLD, NAVY, size=22)

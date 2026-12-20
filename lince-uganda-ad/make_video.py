@@ -17,28 +17,28 @@ NAVY, CORAL, GOLD, CREAM = (27, 42, 74), (233, 79, 100), (245, 183, 0), (250, 24
 WHITE, BLACK = (255, 255, 255), (20, 20, 20)
 UG_Y, UG_R = (252, 220, 4), (217, 0, 0)
 
-VOICES = {"Maya": "en_GB-jenny_dioco-medium", "Favor": "en_US-amy-medium",
+VOICES = {"Maya": "en_GB-jenny_dioco-medium", "Favour": "en_US-amy-medium",
           "Faith": "en_US-hfc_female-medium", "Sarah": "en_US-lessac-medium"}
-ROLES = {"Maya": "Manager", "Favor": "Supervisor", "Faith": "Store Keeper", "Sarah": "Customer (example)"}
-NAMECOL = {"Maya": (120, 170, 255), "Favor": CORAL, "Faith": GOLD, "Sarah": (31, 190, 190)}
+ROLES = {"Maya": "CEO", "Favour": "Sales Assistant", "Faith": "Manager", "Sarah": "Customer (example)"}
+NAMECOL = {"Maya": (120, 170, 255), "Favour": CORAL, "Faith": GOLD, "Sarah": (31, 190, 190)}
 
 # (speaker, scene, text, extra)
 SCRIPT = [
  ("Maya", "title", "Mwasibye mutya! Tukwaniriza ku LINCE.", {"lg": True, "en": "Hello! We welcome you to LINCE."}),
  ("Maya", "title", "Welcome to LINCE Undergarments, here in Kampala, Uganda. Comfort you can feel, every day.", {}),
- ("Maya", "team", "Nze Maya, maneja wa LINCE.", {"lg": True, "en": "I am Maya, the manager of LINCE."}),
- ("Maya", "team", "I am Maya, the manager. Let me introduce our team.", {}),
- ("Favor", "floor", "Nze Favor. Nkuyamba okufuna sayizi entuufu.", {"lg": True, "en": "I am Favor. I help you get the right size."}),
- ("Favor", "floor", "Hello! I am Favor, the supervisor. I guide our sales team, and I help every customer find the right fit.", {}),
- ("Faith", "stock", "Nze Faith, nkuuma sitoowa.", {"lg": True, "en": "I am Faith, I look after the store."}),
- ("Faith", "stock", "And I am Faith, the store keeper. I keep every size and colour counted, clean, and ready in stock.", {}),
+ ("Maya", "team", "Nze Maya, CEO wa LINCE.", {"lg": True, "en": "I am Maya, the CEO of LINCE."}),
+ ("Maya", "team", "I am Maya, the CEO of LINCE. Let me introduce our team.", {}),
+ ("Favour", "floor", "Nze Favour. Nkuyamba okufuna sayizi entuufu.", {"lg": True, "en": "I am Favour. I help you get the right size."}),
+ ("Favour", "floor", "Hello! I am Favour, the sales assistant. I welcome every customer, and I help them find the right fit.", {}),
+ ("Faith", "stock", "Nze Faith, maneja wa LINCE.", {"lg": True, "en": "I am Faith, the manager of LINCE."}),
+ ("Faith", "stock", "And I am Faith, the manager. I run the shop every day, and I make sure every size is counted and ready in stock.", {}),
  ("Maya", "steps", "So, how do we advertise a product? Step one: know your product. Step two: know your customer. Step three: share one clear message, everywhere they look.", {}),
- ("Favor", "product", "Here is a clear example. Our product: the LINCE everyday cotton pack. Our message: soft, comfortable, and made for every day.", {}),
+ ("Favour", "product", "Here is a clear example. Our product: the LINCE everyday cotton pack. Our message: soft, comfortable, and made for every day.", {}),
  ("Maya", "channels", "We share it on WhatsApp status, on social media, and on a poster at the shop door. And we add an offer, for example: buy three, get one free.", {}),
  ("Sarah", "story1", "Mwasibye mutya! Mulina sayizi yange?", {"lg": True, "en": "Hello! Do you have my size?"}),
  ("Sarah", "story1", "Hello! I saw the LINCE advert on WhatsApp. Do you have my size?", {}),
- ("Favor", "story2", "Kale! Sayizi yo ye medium.", {"lg": True, "en": "Okay! Your size is medium."}),
- ("Favor", "story2", "Yes, welcome! Let me help you. Medium is your perfect fit.", {}),
+ ("Favour", "story2", "Kale! Sayizi yo ye medium.", {"lg": True, "en": "Okay! Your size is medium."}),
+ ("Favour", "story2", "Yes, welcome! Let me help you. Medium is your perfect fit.", {}),
  ("Faith", "story3", "Kino kyo!", {"lg": True, "en": "This one is yours!"}),
  ("Faith", "story3", "Here is a fresh medium pack, straight from the store.", {}),
  ("Maya", "story4", "Webale nnyo okugula ku LINCE!", {"lg": True, "en": "Thank you very much for buying at LINCE!"}),
@@ -52,7 +52,7 @@ SCRIPT = [
 ]
 
 # Luganda voice: Meta MMS-TTS (facebook/mms-tts-lug), pitch-shifted per character
-LG_PITCH = {"Maya": 1.35, "Favor": 1.5, "Faith": 1.42, "Sarah": 1.55}
+LG_PITCH = {"Maya": 1.35, "Favour": 1.5, "Faith": 1.42, "Sarah": 1.55}
 _lg = {}
 def luganda_tts(text, wav, pitch):
     import torch, scipy.io.wavfile as wf
@@ -147,7 +147,7 @@ def ease(x): x = max(0, min(1, x)); return 1 - (1 - x) ** 3
 
 PEOPLE = {
  "Maya":  dict(skin=(107, 66, 38), outfit=NAVY, inner=WHITE, hair="afro", hc=(30, 20, 15)),
- "Favor": dict(skin=(123, 74, 45), outfit=CORAL, inner=CORAL, hair="bun", hc=(25, 18, 12)),
+ "Favour": dict(skin=(123, 74, 45), outfit=CORAL, inner=CORAL, hair="bun", hc=(25, 18, 12)),
  "Faith": dict(skin=(92, 58, 33), outfit=GOLD, inner=WHITE, hair="wrap", hc=(30, 120, 70)),
  "Sarah": dict(skin=(138, 90, 59), outfit=(31, 162, 166), inner=(31, 162, 166), hair="braids", hc=(35, 25, 18)),
 }
@@ -352,12 +352,12 @@ def render(t):
         ctext(d, (360, 333 - 30 * (1 - a)), "every day 🇺🇬".replace("🇺🇬", ""), F(34), CORAL)
     elif sc == "team":
         rr(d, [80, 250, 640, 320], 20, WHITE); ctext(d, (360, 285), "MEET THE LINCE TEAM", F(36), NAVY)
-        for i, (n, x) in enumerate((("Faith", 130), ("Maya", 360), ("Favor", 590))):
+        for i, (n, x) in enumerate((("Faith", 130), ("Maya", 360), ("Favour", 590))):
             a = ease((lt - i * 0.35) / 0.6)
             person(d, n, x, 790 + (1 - a) * 300, 0.72, t, m(n), dim=(n != "Maya"))
     elif sc == "floor":
-        person(d, "Favor", 300, 790, 0.95, t, m("Favor"))
-        chip(d, 40, 600, "Supervisor", CORAL); chip(d, 450, 300 + 0, "Right fit", NAVY, size=22)
+        person(d, "Favour", 300, 790, 0.95, t, m("Favour"))
+        chip(d, 40, 600, "Sales Assistant", CORAL); chip(d, 450, 300 + 0, "Right fit", NAVY, size=22)
         chip(d, 470, 365, "Happy team", GOLD, NAVY, size=22)
     elif sc == "stock":
         person(d, "Faith", 360, 800, 0.95, t, m("Faith"))
@@ -391,7 +391,7 @@ def render(t):
             rr(d, [40, y, 680, y + 84], 18, WHITE, outline=CORAL, width=3)
             d.text((62, y + 42), k, font=F(26), fill=CORAL, anchor="lm")
             d.text((210, y + 42), v, font=F(25), fill=NAVY, anchor="lm")
-        person(d, "Favor", 600, 940, 0.42, t, m("Favor"), label=False)
+        person(d, "Favour", 600, 940, 0.42, t, m("Favour"), label=False)
     elif sc == "channels":
         ctext(d, (360, 160), "WHERE WE ADVERTISE", F(34), NAVY)
         def ad_body(cx, cy, s=0.85):
@@ -416,19 +416,19 @@ def render(t):
             ctext(d, (360, 718), "(example offer)", F(18, False), WHITE)
         person(d, "Maya", 360, 950, 0.38, t, m("Maya"), label=False)
     elif sc.startswith("story"):
-        steps = {"story1": "1. Sarah sees the advert", "story2": "2. Favor finds her fit",
+        steps = {"story1": "1. Sarah sees the advert", "story2": "2. Favour finds her fit",
                  "story3": "3. Faith brings the stock", "story4": "4. Maya serves at the counter",
                  "story5": "5. Happy customer tells a friend"}
         chip(d, 24, 244, "EXAMPLE", GOLD, NAVY, size=22)
         chip(d, 175, 244, steps[sc], NAVY, size=22)
         if sc == "story1":
             a = ease(lt / 1.0)
-            person(d, "Favor", 220, 800, 0.78, t, 0, dim=True)
+            person(d, "Favour", 220, 800, 0.78, t, 0, dim=True)
             person(d, "Sarah", 520 + (1 - a) * 300, 800, 0.78, t, m("Sarah"))
             # phone in hand showing ad
             phone(d, 640 + (1 - a) * 300, 560, 0.5, "Status", lambda X, Y: product_pack(d, X, Y, 0.18))
         elif sc == "story2":
-            person(d, "Favor", 220, 800, 0.78, t, m("Favor"))
+            person(d, "Favour", 220, 800, 0.78, t, m("Favour"))
             person(d, "Sarah", 520, 800, 0.78, t, 0, dim=True)
             chip(d, 300, 330, "Size: M ✓".replace("✓", ""), CORAL, size=30)
         elif sc == "story3":
@@ -446,7 +446,7 @@ def render(t):
                 ctext(d, (180 + k * 90, 300), "★", F(54), GOLD)
     elif sc == "end":
         a = ease(lt / 0.8)
-        for n, x in (("Faith", 130), ("Maya", 360), ("Favor", 590)):
+        for n, x in (("Faith", 130), ("Maya", 360), ("Favour", 590)):
             person(d, n, x, 800, 0.72, t, m(n))
         rr(d, [50, 260 - 40 * (1 - a), 670, 400 - 40 * (1 - a)], 26, NAVY)
         ctext(d, (360, 305 - 40 * (1 - a)), "Visit LINCE, Kampala", F(40), GOLD)
