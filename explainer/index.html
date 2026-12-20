@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How AI helps students learn</title>
+<meta name="claude:search" content="An animated explainer video, played in the browser, about how AI helps students who have no textbooks. It follows Amina, a village student who uses an AI tutor on a phone to learn photosynthesis, check her homework and practise. Bright illustrated scenes with captions, optional spoken narration, play, pause and scene controls. Like an educational animated short or motion-graphics explainer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c1730);--ink:light-dark(#13203a,#eef2fb);--sky:#2d7ff9;--sun:#ffd23f;--coral:#ff5a4e;--leaf:#2bb673;--soft:light-dark(#eef4ff,#14244a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{max-width:1240px;margin:0 auto;padding:22px 16px 10px}
+h1{font:800 clamp(30px,5vw,48px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0 0 6px}
+header p{margin:0;max-width:66ch;font-size:17px}
+main{max-width:1240px;margin:0 auto;padding:8px 16px 40px}
+.player{background:var(--sky);border-radius:18px;overflow:hidden;box-shadow:0 10px 30px #0b1f4a33}
+.stage{position:relative;aspect-ratio:16/9;background:linear-gradient(#5aa2ff,var(--sky));overflow:hidden}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.scene{animation:fade .7s ease both}
+.cap{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:min(92%,900px);background:#0b1733e0;color:#fff;font-weight:700;font-size:clamp(14px,2.1vw,22px);line-height:1.35;padding:.55em .9em;border-radius:12px;text-align:center}
+.tag{position:absolute;left:3%;top:5%;background:var(--sun);color:#13203a;font:800 clamp(13px,1.8vw,18px) "Baloo 2",sans-serif;padding:.15em .7em;border-radius:99px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;background:#13203a;color:#fff}
+button{font:800 16px Nunito,sans-serif;min-height:44px;padding:0 18px;border:0;border-radius:10px;cursor:pointer;background:#2a3b63;color:#fff}
+button.main{background:var(--sun);color:#13203a}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.prog{flex:1 1 200px;display:flex;gap:4px}
+.prog i{flex:1;height:8px;border-radius:4px;background:#ffffff33;cursor:pointer;overflow:hidden}
+.prog i b{display:block;height:100%;width:0;background:var(--sun)}
+label{display:flex;align-items:center;gap:6px;font-weight:700}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--sun)}
+section{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+section div{background:var(--soft);border-radius:14px;padding:16px 18px}
+h2{font:800 24px/1.1 "Baloo 2",sans-serif;margin:0 0 6px}
+ol{margin:0;padding-left:1.2em}
+.note{font-size:13px;opacity:.8;margin-top:14px}
+@keyframes fade{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(0)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:none}}
+@keyframes glow{50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .6s both}
+.rise{animation:rise .7s both}
+.glow{animation:glow 1.6s infinite}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 30s linear infinite}
+.bob{animation:bob 2s ease-in-out infinite}
+.d1{animation-delay:.6s}.d2{animation-delay:1.4s}.d3{animation-delay:2.2s}.d4{animation-delay:3s}.d5{animation-delay:3.8s}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1>How AI helps students learn without textbooks</h1>
+<p>A 90-second animated explainer. Press <strong>Play</strong>. Turn on <strong>Voice</strong> to hear the narration.</p>
+</header>
+<main>
+<div class="player">
+<div class="stage" id="stage" aria-live="polite"></div>
+<div class="bar">
+<button class="main" id="play">▶ Play</button>
+<button id="prev" aria-label="Previous scene">⏮</button>
+<button id="next" aria-label="Next scene">⏭</button>
+<div class="prog" id="prog"></div>
+<label><input type="checkbox" id="voice"> Voice</label>
+</div>
+</div>
+<section>
+<div><h2>The problem</h2><p>Millions of students share one textbook between many classmates, or have none at all. Without books, reading and homework are hard.</p></div>
+<div><h2>What AI can do</h2><ol><li>Explain any topic in simple words</li><li>Analyse and mark homework from a photo</li><li>Edit and improve writing</li><li>Create practice questions on demand</li></ol></div>
+<div><h2>The example</h2><p>Amina has no science textbook. On a shared phone, an AI tutor explains photosynthesis, finds a mistake in her homework, and gives her three practice questions. The next day she answers in class.</p></div>
+</section>
+<p class="note">Amina is a made-up example student.</p>
+</main>
+<script>
+{
+const P='#13203a',S='#ffd23f',C='#ff5a4e',L='#2bb673',W='#ffffff',K='#8a5a3b';
+const kid=(x,y,s=1,skin='#7a4a2e',shirt=C)=>`<g transform="translate(${x} ${y}) scale(${s})"><circle cx="0" cy="-70" r="26" fill="${skin}"/><path d="M-26-78q26-34 52 0q-6-18-26-20q-20 2-26 20z" fill="${P}"/><rect x="-28" y="-44" width="56" height="70" rx="18" fill="${shirt}"/><circle cx="-9" cy="-72" r="3" fill="${P}"/><circle cx="9" cy="-72" r="3" fill="${P}"/><path d="M-8-60q8 7 16 0" stroke="${P}" stroke-width="3" fill="none"/></g>`;
+const book=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0 0l40-8v48l-40 8z" fill="${W}"/><path d="M0 0l-40-8v48l40 8z" fill="#e6ecff"/><path d="M0 0v48" stroke="${P}" stroke-width="2"/></g>`;
+const phone=(x,y,inner='')=>`<g transform="translate(${x} ${y})"><rect x="-90" y="-170" width="180" height="340" rx="26" fill="${P}"/><rect x="-78" y="-150" width="156" height="300" rx="12" fill="${W}"/>${inner}</g>`;
+const bubble=(x,y,w,t,fill,col,cls)=>`<g class="rise ${cls}"><rect x="${x}" y="${y}" width="${w}" height="44" rx="14" fill="${fill}"/><text x="${x+14}" y="${y+28}" font-size="17" font-weight="700" fill="${col}" font-family="Nunito">${t}</text></g>`;
+const globe=(dots)=>`<g class="spin"><circle cx="800" cy="440" r="250" fill="#1f6fe0"/><path d="M640 330q60-50 120-10t40 80q-60 40-110 0t-50-70zM820 520q70-30 130 10t-10 90q-70 10-100-30t-20-70zM900 300q40-20 70 10t-10 50q-40 0-60-60z" fill="${L}"/>${dots}</g><circle cx="800" cy="440" r="250" fill="none" stroke="#ffffff66" stroke-width="4"/>`;
+const scenes=[
+{tag:'The problem',dur:9,t:'Around the world, millions of students want to learn, but they don\u2019t have what they need.',svg:()=>{let d='';for(let i=0;i<26;i++){const a=i*2.4,r=60+(i*37)%180;d+=`<circle class="glow" style="animation-delay:${(i%7)*.2}s" cx="${800+Math.cos(a)*r}" cy="${440+Math.sin(a)*r}" r="9" fill="${S}"/>`}return globe(d)+`<text x="800" y="150" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="54" fill="${W}" class="rise d2">Millions of students. Too few books.</text>`}},
+{tag:'One book, five students',dur:8,t:'Some share one textbook between five classmates.',svg:()=>`<rect x="0" y="620" width="1600" height="280" fill="#c98e5a"/><rect x="380" y="560" width="840" height="40" rx="8" fill="${K}"/>${[520,660,800,940,1080].map((x,i)=>kid(x,520,1.2,['#7a4a2e','#c68b59','#5b3520','#e0ac7d','#8d5a3b'][i],[C,L,S,'#9b6bff',C][i])).join('')}<g class="pop d1">${book(800,540)}</g><text x="800" y="200" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="60" fill="${W}" class="rise d2">5 students : 1 book</text>`},
+{tag:'No books at all',dur:8,t:'Some have no books at all, to read or to do their homework.',svg:()=>`<rect width="1600" height="900" fill="#0f1d3f"/><circle cx="1300" cy="170" r="60" fill="#f5f3d7"/><rect x="0" y="640" width="1600" height="260" fill="#2b1d14"/><rect x="560" y="600" width="520" height="30" rx="6" fill="${K}"/><g transform="translate(980 520)"><rect x="-14" y="30" width="28" height="50" fill="#555"/><path d="M-30 30h60l-12-60h-36z" fill="${S}"/><circle class="glow" cx="0" cy="10" r="110" fill="${S}" opacity=".18"/></g>${kid(760,590,1.3,'#6b3f26',L)}<rect x="700" y="575" width="120" height="16" fill="${W}" opacity=".9"/><text x="760" y="250" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="64" fill="${W}" class="rise d1">Homework\u2026 but no book.</text>`},
+{tag:'AI arrives',dur:10,t:'Now AI is changing that. With just a phone, a student gets a patient tutor that explains, analyses, edits and creates practice, in seconds.',svg:()=>`<circle class="glow" cx="800" cy="450" r="300" fill="${S}" opacity=".35"/>`+phone(800,450,`<circle cx="0" cy="-70" r="46" fill="${S}" class="pop d1"/><text x="0" y="-58" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="36" fill="${P}" class="pop d1">AI</text><text x="0" y="10" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="26" fill="${P}" class="rise d2">Your tutor</text>`)+['Explain','Analyse','Edit','Practise'].map((w,i)=>`<g class="pop d${i+2}"><rect x="${[230,230,1090,1090][i]}" y="${[230,520,230,520][i]}" width="280" height="90" rx="45" fill="${W}"/><text x="${[370,370,1230,1230][i]}" y="${[288,578,288,578][i]}" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="40" fill="${[C,L,'#2d7ff9','#9b6bff'][i]}">${w}</text></g>`).join('')},
+{tag:'Example: meet Amina',dur:9,t:'Meet Amina. Her village school has no science textbook. Tonight\u2019s homework is photosynthesis.',svg:()=>`<rect x="0" y="660" width="1600" height="240" fill="#e9c17a"/><path d="M180 660l120-130 120 130z" fill="#c45b3a"/><rect x="200" y="660" width="200" height="0"/>${kid(560,650,2,'#6b3f26','#9b6bff')}<g class="bob">${phone(1050,420,`<text x="0" y="-100" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="26" fill="${P}">Homework</text><text x="0" y="-60" text-anchor="middle" font-size="20" fill="${P}" font-family="Nunito">Science, Q1\u20133:</text><text x="0" y="-30" text-anchor="middle" font-size="22" font-weight="800" fill="${C}" font-family="Nunito">Photosynthesis</text>`)}</g><text x="560" y="180" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="70" fill="${W}" class="rise d1">Amina, 13</text>`},
+{tag:'Step 1: Explain',dur:11,t:'She asks: \u201cWhat is photosynthesis?\u201d The AI explains: plants use sunlight, water and air to make their own food.',svg:()=>phone(330,450,bubble(-70,-130,140,'What is it?',C,W,'d1')+bubble(-70,-70,140,'Here\u2019s how\u2026',S,P,'d2'))+`<g transform="translate(1000 390)"><g class="pop d2"><circle cx="-260" cy="-230" r="70" fill="${S}"/><text x="-260" y="-130" text-anchor="middle" font-size="30" font-weight="800" fill="${W}" font-family="Nunito">Sunlight</text></g><g class="pop d3"><path d="M250 -260q-40 60 0 90q40-30 0-90z" fill="#7fd3ff"/><text x="250" y="-130" text-anchor="middle" font-size="30" font-weight="800" fill="${W}" font-family="Nunito">Water</text></g><g class="pop d4"><text x="0" y="-260" text-anchor="middle" font-size="30" font-weight="800" fill="${W}" font-family="Nunito">Air (CO\u2082)</text><path d="M-60-230q30-20 60 0t60 0" stroke="${W}" stroke-width="6" fill="none"/></g><rect x="-30" y="40" width="60" height="180" fill="${L}"/><g class="pop d1"><ellipse cx="-80" cy="40" rx="90" ry="40" fill="${L}"/><ellipse cx="80" cy="0" rx="90" ry="40" fill="${L}"/><ellipse cx="0" cy="-60" rx="50" ry="80" fill="${L}"/></g><g class="pop d5"><rect x="-170" y="215" width="340" height="70" rx="35" fill="${W}"/><text x="0" y="262" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="36" fill="${L}">= food for the plant</text></g></g>`},
+{tag:'Step 2: Analyse & edit',dur:11,t:'She takes a photo of her answers. The AI checks her work, finds one mistake and explains how to fix it.',svg:()=>`<g transform="translate(560 450) rotate(-3)"><rect x="-300" y="-300" width="600" height="600" rx="10" fill="${W}"/>${[0,1,2].map(i=>`<text x="-250" y="${-180+i*150}" font-size="34" font-family="Nunito" font-weight="600" fill="${P}">Q${i+1}. ${['Plants need sunlight','Plants take in oxygen','They make sugar'][i]}</text><text class="pop d${i+1}" x="200" y="${-175+i*150}" font-size="70" font-weight="800" fill="${i==1?C:L}">${i==1?'\u2717':'\u2713'}</text>`).join('')}</g><g class="rise d4"><rect x="960" y="300" width="520" height="250" rx="20" fill="${W}"/><text x="990" y="360" font-family="Baloo 2" font-weight="800" font-size="34" fill="${C}">Fix for Q2</text><text x="990" y="410" font-size="28" fill="${P}" font-family="Nunito">Plants take in carbon</text><text x="990" y="450" font-size="28" fill="${P}" font-family="Nunito">dioxide, and give out</text><text x="990" y="490" font-size="28" fill="${P}" font-family="Nunito">oxygen.</text></g>`},
+{tag:'Step 3: Practise',dur:9,t:'Then it creates three new practice questions. Amina gets all three right.',svg:()=>[0,1,2].map(i=>`<g class="pop d${i+1}"><rect x="${220+i*400}" y="250" width="360" height="300" rx="24" fill="${W}"/><text x="${400+i*400}" y="340" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="40" fill="${P}">Question ${i+1}</text><circle cx="${400+i*400}" cy="450" r="60" fill="${L}"/><text x="${400+i*400}" y="475" text-anchor="middle" font-size="70" font-weight="800" fill="${W}">\u2713</text></g>`).join('')+`<text x="800" y="680" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="64" fill="${S}" class="rise d4">3 / 3</text>`},
+{tag:'The next day',dur:8,t:'The next day, Amina raises her hand in class with confidence.',svg:()=>`<rect x="140" y="120" width="1320" height="380" rx="10" fill="#1f4d3a"/><text x="800" y="320" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="64" fill="${W}" opacity=".9">Photosynthesis?</text><rect x="0" y="640" width="1600" height="260" fill="#c98e5a"/>${kid(500,700,1.2,'#c68b59',L)}${kid(1100,700,1.2,'#5b3520',S)}<g transform="translate(800 690)">${kid(0,0,1.5,'#6b3f26','#9b6bff')}<rect class="rise d1" x="28" y="-190" width="22" height="130" rx="11" fill="#6b3f26"/></g>`},
+{tag:'Learning without borders',dur:12,t:'AI doesn\u2019t replace teachers or hard work. But it can put a tutor, a library and a study partner in every student\u2019s pocket.',svg:()=>{let d='',l='';const pts=[];for(let i=0;i<14;i++){const a=i*0.9,r=80+(i*53)%160;pts.push([800+Math.cos(a)*r,440+Math.sin(a)*r])}pts.forEach((p,i)=>{d+=`<circle class="pop" style="animation-delay:${i*.15}s" cx="${p[0]}" cy="${p[1]}" r="12" fill="${S}"/>`;if(i)l+=`<line x1="${pts[i-1][0]}" y1="${pts[i-1][1]}" x2="${p[0]}" y2="${p[1]}" stroke="${S}" stroke-width="3" opacity=".7"/>`});return globe(l+d)+`<text x="800" y="140" text-anchor="middle" font-family="Baloo 2" font-weight="800" font-size="60" fill="${W}" class="rise d3">Learning has no borders.</text>`}}
+];
+const stage=document.getElementById('stage'),prog=document.getElementById('prog'),playB=document.getElementById('play'),voice=document.getElementById('voice');
+prog.innerHTML=scenes.map((s,i)=>`<i data-i="${i}" title="${s.tag}"><b></b></i>`).join('');
+const bars=[...prog.children].map(e=>e.firstChild);
+let cur=0,playing=false,start=0,elapsed=0,raf=0,spoke=false,speechDone=true;
+function show(i){cur=i;const s=scenes[i];stage.innerHTML=`<svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${s.tag}">${s.svg()}</svg><div class="tag">${i+1}. ${s.tag}</div><div class="cap">${s.t}</div>`;bars.forEach((b,j)=>b.style.width=j<i?'100%':'0');elapsed=0;start=performance.now();spoke=false;speechDone=true;try{speechSynthesis.cancel()}catch(e){}if(playing)speak()}
+function speak(){if(!voice.checked||spoke)return;spoke=true;try{const u=new SpeechSynthesisUtterance(scenes[cur].t.replace(/\u2019/g,"'"));u.rate=.95;speechDone=false;u.onend=u.onerror=()=>{speechDone=true};speechSynthesis.speak(u)}catch(e){speechDone=true}}
+function tick(now){if(!playing)return;const s=scenes[cur],t=elapsed+(now-start)/1000;bars[cur].style.width=Math.min(100,t/s.dur*100)+'%';if(t>=s.dur&&speechDone){if(cur<scenes.length-1)show(cur+1);else{pause();bars[cur].style.width='100%';playB.textContent='↺ Replay';return}}raf=requestAnimationFrame(tick)}
+function play(){if(cur===scenes.length-1&&playB.textContent.includes('Replay'))show(0);playing=true;start=performance.now();playB.textContent='❚❚ Pause';speak();try{speechSynthesis.resume()}catch(e){}raf=requestAnimationFrame(tick)}
+function pause(){playing=false;elapsed+=(performance.now()-start)/1000;cancelAnimationFrame(raf);playB.textContent='▶ Play';try{speechSynthesis.pause()}catch(e){}}
+playB.onclick=()=>playing?pause():play();
+document.getElementById('next').onclick=()=>show(Math.min(cur+1,scenes.length-1));
+document.getElementById('prev').onclick=()=>show(Math.max(cur-1,0));
+prog.onclick=e=>{const i=e.target.closest('i');if(i)show(+i.dataset.i)};
+voice.onchange=()=>{if(!voice.checked){try{speechSynthesis.cancel()}catch(e){}speechDone=true}else if(playing){spoke=false;speak()}};
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')document.getElementById('next').click();if(e.key==='ArrowLeft')document.getElementById('prev').click()});
+show(0);
+}
+</script>
+</body>
+</html>
