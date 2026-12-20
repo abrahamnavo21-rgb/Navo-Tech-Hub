@@ -19,7 +19,7 @@ UG_Y, UG_R = (252, 220, 4), (217, 0, 0)
 
 VOICES = {"Maya": "en_GB-jenny_dioco-medium", "Favour": "en_US-amy-medium",
           "Faith": "en_US-hfc_female-medium", "Sarah": "en_US-lessac-medium"}
-ROLES = {"Maya": "CEO", "Favour": "Sales Assistant", "Faith": "Manager", "Sarah": "Customer (example)"}
+ROLES = {"Maya": "CEO", "Favour": "Sales Assistant", "Faith": "Manager", "Sarah": "Customer"}
 NAMECOL = {"Maya": (120, 170, 255), "Favour": CORAL, "Faith": GOLD, "Sarah": (31, 190, 190)}
 
 # (speaker, scene, text, extra)

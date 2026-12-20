@@ -11,12 +11,12 @@ IMG = os.path.join(D, "photos")
 OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad_Action.mp4"
 AH = BOT - TOP  # 850
 
-PICK = {"maya": "maya_23", "favour": "favor_11", "faith": "faithB_11", "shop": "shop_11", "product": "product_23",
-        "phone": "phone_23", "story1": "story1_11", "story2": "story2_11", "story3": "faithB_story3_11",
+PICK = {"maya": "maya_23", "favour": "favU_11_b", "faith": "faithB_11", "shop": "shop_11", "product": "product_23",
+        "phone": "phone_23", "story1": "story1_11", "story2": "favU_story2_11_b", "story3": "faithB_story3_11",
         "story4": "story4_11", "story5": "story5_11",
         "maya_meeting": "maya_meeting_11", "maya_poster": "maya_poster_11", "maya_tablet": "maya_tablet_23",
-        "maya_till": "maya_till_23", "favor_fold": "favor_fold_11", "favor_measure": "favor_measure_11",
-        "favor_tags": "favor_tags_11", "favor_train": "favor_train_11", "faith_carry": "faithB_arrive_23",
+        "maya_till": "maya_till_23", "favor_fold": "favU_fold_11_b", "favor_measure": "favU_measure_23_b",
+        "favor_tags": "favU_tags_11_b", "favor_train": "favU_show_11_b", "faith_carry": "faithB_arrive_23",
         "faith_count": "faithB_count_11", "faith_shelf": "faithB_shelf_11", "faith_label": "faithB_label_11",
         "buy_sarah_pay": "buy_sarah_pay_11", "buy_man": "buy_man_23", "buy_mother": "buy_mother_23",
         "buy_student": "buy_student_11", "buy_elder": "buy_elder_11", "buy_friends": "buy_friends_23",
