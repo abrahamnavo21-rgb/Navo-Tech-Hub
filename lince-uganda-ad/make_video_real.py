@@ -8,7 +8,7 @@ from make_video import (W, H, FPS, TOP, BOT, NAVY, CORAL, GOLD, WHITE, F, rr, ct
 
 D = os.path.dirname(os.path.abspath(__file__))
 IMG = os.path.join(D, "photos")
-OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad_Real.mp4"
+OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad_Luganda.mp4"
 AH = BOT - TOP  # 850
 
 PICK = {"maya": "maya_23", "favor": "favor_11", "faith": "faith_11", "shop": "shop_11", "product": "product_23",
@@ -66,7 +66,11 @@ def wave(d, t, s):
         d.rounded_rectangle([x, BOT + 46 - h / 2, x + 5, BOT + 46 + h / 2], 2, fill=NAMECOL[s["sp"]])
 
 def scene(s, t):
-    sc = s["sc"]; lt = t - s["t0"]; p = min(1, lt / max(.1, s["dur"]))
+    sc = s["sc"]; i = segs.index(s); a, b = i, i
+    while a > 0 and segs[a - 1]["sc"] == sc: a -= 1
+    while b < len(segs) - 1 and segs[b + 1]["sc"] == sc: b += 1
+    g0, g1 = segs[a]["t0"], segs[b]["t1"]
+    lt = t - g0; p = min(1, lt / max(.1, g1 - g0))
     prog = lt / max(.1, s["speech_end"] - s["t0"])
     img = Image.new("RGB", (W, H), WHITE)
     if sc in ("team", "end"):
@@ -165,7 +169,7 @@ def render(t):
     im = scene(s, t)
     # crossfade from previous segment over first 0.35 s
     i = segs.index(s)
-    if i > 0 and t - s["t0"] < 0.35:
+    if i > 0 and t - s["t0"] < 0.35 and segs[i - 1]["sc"] != s["sc"]:
         prev = scene(segs[i - 1], t)
         im = Image.blend(prev, im, (t - s["t0"]) / 0.35)
     d = ImageDraw.Draw(im)

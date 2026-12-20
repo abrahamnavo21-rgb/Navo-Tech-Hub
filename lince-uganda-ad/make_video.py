@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS = 720, 1280, 24
 D = os.path.dirname(os.path.abspath(__file__))
 AUD = os.path.join(D, "audio"); os.makedirs(AUD, exist_ok=True)
-VO = os.path.join(D, "voices")  # Piper voices from huggingface.co/rhasspy/piper-voices
+VO = os.path.join(D, "voices")
 OUT = "/home/user/Navo-Tech-Hub/lince-uganda-ad/LINCE_Uganda_Team_Ad.mp4"
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 
@@ -24,32 +24,63 @@ NAMECOL = {"Maya": (120, 170, 255), "Favor": CORAL, "Faith": GOLD, "Sarah": (31,
 
 # (speaker, scene, text, extra)
 SCRIPT = [
+ ("Maya", "title", "Mwasibye mutya! Tukwaniriza ku LINCE.", {"lg": True, "en": "Hello! We welcome you to LINCE."}),
  ("Maya", "title", "Welcome to LINCE Undergarments, here in Kampala, Uganda. Comfort you can feel, every day.", {}),
+ ("Maya", "team", "Nze Maya, maneja wa LINCE.", {"lg": True, "en": "I am Maya, the manager of LINCE."}),
  ("Maya", "team", "I am Maya, the manager. Let me introduce our team.", {}),
+ ("Favor", "floor", "Nze Favor. Nkuyamba okufuna sayizi entuufu.", {"lg": True, "en": "I am Favor. I help you get the right size."}),
  ("Favor", "floor", "Hello! I am Favor, the supervisor. I guide our sales team, and I help every customer find the right fit.", {}),
+ ("Faith", "stock", "Nze Faith, nkuuma sitoowa.", {"lg": True, "en": "I am Faith, I look after the store."}),
  ("Faith", "stock", "And I am Faith, the store keeper. I keep every size and colour counted, clean, and ready in stock.", {}),
  ("Maya", "steps", "So, how do we advertise a product? Step one: know your product. Step two: know your customer. Step three: share one clear message, everywhere they look.", {}),
  ("Favor", "product", "Here is a clear example. Our product: the LINCE everyday cotton pack. Our message: soft, comfortable, and made for every day.", {}),
  ("Maya", "channels", "We share it on WhatsApp status, on social media, and on a poster at the shop door. And we add an offer, for example: buy three, get one free.", {}),
+ ("Sarah", "story1", "Mwasibye mutya! Mulina sayizi yange?", {"lg": True, "en": "Hello! Do you have my size?"}),
  ("Sarah", "story1", "Hello! I saw the LINCE advert on WhatsApp. Do you have my size?", {}),
+ ("Favor", "story2", "Kale! Sayizi yo ye medium.", {"lg": True, "en": "Okay! Your size is medium."}),
  ("Favor", "story2", "Yes, welcome! Let me help you. Medium is your perfect fit.", {}),
+ ("Faith", "story3", "Kino kyo!", {"lg": True, "en": "This one is yours!"}),
  ("Faith", "story3", "Here is a fresh medium pack, straight from the store.", {}),
+ ("Maya", "story4", "Webale nnyo okugula ku LINCE!", {"lg": True, "en": "Thank you very much for buying at LINCE!"}),
  ("Maya", "story4", "Thank you for shopping with LINCE! Buy three, and the fourth is free. Please tell a friend!", {}),
+ ("Sarah", "story5", "Kirungi nnyo! Nja kubuulira mikwano gyange.", {"lg": True, "en": "It is very good! I will tell my friends."}),
  ("Sarah", "story5", "I will! I love it. Comfort starts here.", {}),
+ ("Maya", "end", "Mujje e LINCE, Kampala! Webale nnyo.", {"lg": True, "en": "Come to LINCE, Kampala! Thank you very much."}),
  ("Maya", "end", "That is advertising: a clear message, a good offer, and a team ready to serve. LINCE Undergarments, Kampala. Comfort starts here!", {}),
 ]
+
+# Luganda voice: Meta MMS-TTS (facebook/mms-tts-lug), pitch-shifted per character
+LG_PITCH = {"Maya": 1.35, "Favor": 1.5, "Faith": 1.42, "Sarah": 1.55}
+_lg = {}
+def luganda_tts(text, wav, pitch):
+    import torch, scipy.io.wavfile as wf
+    if not _lg:
+        from transformers import VitsModel, AutoTokenizer
+        _lg["m"] = VitsModel.from_pretrained("facebook/mms-tts-lug"); _lg["t"] = AutoTokenizer.from_pretrained("facebook/mms-tts-lug")
+    torch.manual_seed(0)
+    with torch.no_grad():
+        y = _lg["m"](**_lg["t"](text, return_tensors="pt")).waveform[0].numpy()
+    raw = wav + ".raw.wav"
+    wf.write(raw, _lg["m"].config.sampling_rate, (y / max(1e-6, abs(y).max()) * 0.8 * 32767).astype("int16"))
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", raw, "-af",
+                    f"rubberband=pitch={pitch}:formant=preserved,atempo=0.95", "-ar", "22050", "-ac", "1", wav], check=True)
+    os.remove(raw)
 
 # ---------- audio ----------
 segs = []
 PAD = 0.45
 for i, (sp, sc, tx, ex) in enumerate(SCRIPT):
-    wav = os.path.join(AUD, f"{i:02d}.wav")
+    import hashlib
+    wav = os.path.join(AUD, hashlib.md5((sp + tx).encode()).hexdigest()[:12] + ".wav")
     if not os.path.exists(wav):
-        subprocess.run(["piper", "-m", os.path.join(VO, VOICES[sp] + ".onnx"), "-f", wav,
-                        "--length_scale", "1.05"], input=tx.encode(), check=True, capture_output=True)
+        if ex.get("lg"):
+            luganda_tts(tx, wav, LG_PITCH[sp])
+        else:
+            subprocess.run(["piper", "-m", os.path.join(VO, VOICES[sp] + ".onnx"), "-f", wav,
+                            "--length_scale", "1.05"], input=tx.encode(), check=True, capture_output=True)
     with wave.open(wav) as w:
         sr = w.getframerate(); data = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32)
-    segs.append(dict(sp=sp, sc=sc, tx=tx, data=data, sr=sr, dur=len(data) / sr + PAD))
+    segs.append(dict(sp=sp, sc=sc, tx=tx, lg=ex.get("lg", False), en=ex.get("en", ""), data=data, sr=sr, dur=len(data) / sr + PAD))
 
 SR = 22050
 lead = 0.6
@@ -262,6 +293,14 @@ def caption(d, s, t):
     sp = s["sp"]
     f = F(28); nm = f"{sp} · {ROLES[sp]}"
     d.text((34, BOT + 46), nm, font=f, fill=NAMECOL[sp], anchor="lm")
+    if s.get("lg"):
+        chip(d, W - 240, BOT + 26, "LUGANDA", GOLD, NAVY, size=18)
+        y0 = BOT + 98
+        for i, ln in enumerate(wrap(s["tx"], F(34), W - 68, d)[:3]):
+            d.text((34, y0 + i * 46), ln, font=F(34), fill=GOLD, anchor="lm"); last = y0 + i * 46
+        for i, ln in enumerate(wrap("English: " + s["en"], F(26, False), W - 68, d)[:3]):
+            d.text((34, last + 56 + i * 36), ln, font=F(26, False), fill=(200, 205, 220), anchor="lm")
+        return
     lines = wrap(s["tx"], F(31, False), W - 68, d)
     # page captions to max 5 lines, by progress
     pages = [lines[i:i + 5] for i in range(0, len(lines), 5)]
