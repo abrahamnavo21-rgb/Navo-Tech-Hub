@@ -19,5 +19,5 @@ pip install kokoro-onnx soundfile
 python voice.py work work
 for i in 0 1 2 3; do node render.js work part $i 4 & done; wait
 printf "file part%d.mp4\n" 0 1 2 3 > work/list.txt
-ffmpeg -f concat -i work/list.txt -i work/voice.wav -c:v copy -c:a aac -b:a 128k -movflags +faststart engine-explained.mp4
+ffmpeg -f concat -i work/list.txt -i work/voice.wav -c:v libx264 -crf 27 -c:a aac -b:a 128k -movflags +faststart engine-explained.mp4
 ```
