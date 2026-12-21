@@ -207,12 +207,17 @@ p { margin: 0 0 1em; color: var(--muted); }
 }
 
 /* ---------- Tablets & phones ---------- */
+/* Tablets: keep the menu on one line. */
+@media (min-width: 861px) and (max-width: 1000px) {
+  .nav-menu { gap: .85rem; font-size: .9rem; white-space: nowrap; }
+}
 @media (max-width: 900px) {
   .hero-grid, .about-grid, .contact-grid { grid-template-columns: 1fr; }
   .cards, .steps { grid-template-columns: 1fr 1fr; }
   .hero-card { max-width: 480px; }
 }
-@media (max-width: 720px) {
+/* Menu button instead of links when the menu no longer fits. */
+@media (max-width: 860px) {
   .nav-toggle { display: block; }
   .nav-menu {
     position: absolute; top: 70px; left: 0; right: 0; flex-direction: column; align-items: stretch;
@@ -222,6 +227,8 @@ p { margin: 0 0 1em; color: var(--muted); }
   .nav-menu.open { display: flex; }
   .nav-menu a { padding: .9rem 0; }
   .nav-menu .btn { margin: .5rem 0 1rem; }
+}
+@media (max-width: 720px) {
   .cards, .steps, .values { grid-template-columns: 1fr; }
   .chat-launcher { right: 16px; bottom: 16px; }
   .chat-panel { right: 16px; bottom: 86px; }
