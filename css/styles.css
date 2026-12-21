@@ -125,7 +125,13 @@ p { margin: 0 0 1em; color: var(--muted); }
 }
 
 .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center; }
-.values { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.about-grid { align-items: start; }
+.about-media { display: grid; gap: 1.5rem; max-width: 420px; justify-self: center; width: 100%; }
+.about-video, .about-photo {
+  display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover;
+  border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); background: #000;
+}
+.values { list-style: none; padding: 0; margin: 1.5rem 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
 .values li { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.3rem; }
 .values strong { display: block; margin-bottom: .3rem; }
 .values span { color: var(--muted); font-size: .95rem; }
