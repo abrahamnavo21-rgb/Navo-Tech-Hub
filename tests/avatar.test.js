@@ -1,4 +1,4 @@
-// Checks Navo Bot (avatar/) in a real hidden browser: the scene draws,
+// Checks Navo (avatar/) in a real hidden browser: the scene draws,
 // it answers questions, reacts, and reads a story aloud.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
@@ -77,5 +77,49 @@ test("reads a story aloud and answers questions about it", async () => {
   await page.click("#ask-form button[type=submit]");
   await page.waitForSelector(".msg.bot >> nth=1");
   assert.match(await page.locator(".msg.bot").nth(1).textContent(), /bulb/);
+  await page.close();
+});
+
+test("records what Navo reads and downloads it as a video", async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  await page.goto(url);
+  await page.evaluate(() => {
+    document.getElementById("mute").checked = true;
+    document.getElementById("rec-sound").checked = false; // no tab-sharing prompt in tests
+  });
+  await page.click("[data-tab=read]");
+  await page.fill("#book", "Navo loves books. It reads them aloud!");
+  const download = page.waitForEvent("download", { timeout: 30000 });
+  await page.click("#read-rec");
+  await page.waitForSelector("#rec.on");
+  const file = await download;
+  assert.match(file.suggestedFilename(), /^navo-.*\.(mp4|webm)$/);
+  const size = fs.statSync(await file.path()).size;
+  assert.ok(size > 10000, `video should not be empty (got ${size} bytes)`);
+  await page.waitForSelector(".msg a.download", { state: "attached" });
+  await page.close();
+});
+
+test("the guided tour plays every kind of step", async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.evaluate(() => {
+    document.getElementById("mute").checked = true;
+    // A short version of the tour, one step of each kind.
+    window.Tour.steps.splice(0, window.Tour.steps.length,
+      { chapter: "Test chapter" },
+      { wave: true, say: "Hello!", mood: "happy" },
+      { ask: "What is 6 * 7?" },
+      { read: "Sefa built a tiny spring. The robin sang." },
+      { ask: "How big was the spring?" });
+  });
+  await page.click("#tour");
+  await page.waitForSelector("#tour-card:not([hidden])");
+  assert.strictEqual(await page.textContent(".tour-chapter"), "Test chapter");
+  await page.waitForSelector("#tour-card", { state: "hidden", timeout: 90000 });
+  const answers = await page.locator(".msg.bot").allTextContents();
+  assert.ok(answers.some((a) => /= 42/.test(a)), "answered the maths question");
+  assert.ok(answers.some((a) => /tiny spring/.test(a)), "answered about the text it read");
+  assert.strictEqual(await page.textContent("#tour"), "▶ Watch the tour");
   await page.close();
 });

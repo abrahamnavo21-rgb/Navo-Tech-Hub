@@ -3,26 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Navo Bot · Isometric AI that speaks, reads and responds</title>
-  <meta name="description" content="Meet Navo Bot, an isometric AI character that speaks, reads books aloud, reacts and answers your questions.">
+  <title>Navo · Isometric AI that speaks, reads and responds</title>
+  <meta name="description" content="Meet Navo, an original isometric AI character that speaks, reads books aloud, reacts and answers your questions.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/avatar.css">
 </head>
 <body>
   <header class="top">
     <a class="back" href="../">← Navo Tech Hub</a>
-    <h1>Navo Bot</h1>
+    <h1>Navo</h1>
     <span id="status" class="status" role="status">Ready</span>
   </header>
 
   <main class="layout">
     <!-- The isometric scene: drawn by js/scene.js -->
-    <section class="stage" aria-label="Navo Bot, an isometric robot character">
+    <section class="stage" aria-label="Navo, an isometric robot character">
       <svg id="scene" viewBox="-250 -275 500 410" role="img" aria-labelledby="scene-title">
-        <title id="scene-title">Navo Bot standing on an isometric platform beside a bookshelf</title>
+        <title id="scene-title">Navo, a hovering robot with headphones and a cyan scarf, on an isometric platform beside a bookshelf</title>
       </svg>
       <div id="speech" class="speech" aria-live="polite" hidden></div>
       <div class="reactions" id="reactions" aria-hidden="true"></div>
+      <div id="tour-card" class="tour-card" hidden>
+        <span class="tour-chapter"></span>
+        <span class="tour-asked" hidden></span>
+      </div>
+      <div class="rec-bar">
+        <button id="tour" class="btn rec-btn tour-btn" type="button">▶ Watch the tour</button>
+        <button id="tour-rec" class="btn rec-btn" type="button">🎬 Save tour as video</button>
+        <button id="rec" class="btn rec-btn" type="button">🎬 Record video</button>
+        <span id="rec-time" class="rec-time" hidden>● REC 0:00</span>
+      </div>
     </section>
 
     <!-- Controls -->
@@ -36,25 +46,53 @@
       <!-- TALK -->
       <div class="tab-body" id="tab-talk">
         <div id="log" class="log" aria-live="polite">
-          <div class="msg bot">Hi! I'm Navo Bot 🤖. Ask me anything: type below or press 🎤 and speak. I can also read a book to you from the 📚 tab.</div>
+          <div class="msg bot">Hi! I'm Navo 🤖. Ask me anything: type below or press 🎤 and speak. I can also read a book to you from the 📚 tab.</div>
         </div>
         <div class="chips" id="chips">
           <button class="chip">Hello!</button>
           <button class="chip">What can you do?</button>
           <button class="chip">Tell me a joke</button>
           <button class="chip">What services do you offer?</button>
-          <button class="chip">What is 12 * 7 + 3?</button>
+          <button class="chip">What is (18 + 6) * 4?</button>
         </div>
+        <details class="examples">
+          <summary>More examples of everything Navo can do</summary>
+          <div class="chips" id="example-chips">
+            <span class="chip-label">👋 Chat</span>
+            <button class="chip">Who are you?</button>
+            <button class="chip">How are you today?</button>
+            <button class="chip">Thanks, Navo!</button>
+            <button class="chip">Goodbye!</button>
+            <span class="chip-label">💼 Navo Tech Hub</span>
+            <button class="chip">How much does a website cost?</button>
+            <button class="chip">How do I get started?</button>
+            <button class="chip">Do you offer AI training?</button>
+            <span class="chip-label">🧮 Maths</span>
+            <button class="chip">What is 2^10?</button>
+            <button class="chip">What is 1250 / 4 - 12.5?</button>
+            <button class="chip">What is (3.5 + 1.5) * 9?</button>
+            <span class="chip-label">🕒 Time &amp; fun</span>
+            <button class="chip">What time is it?</button>
+            <button class="chip">What is the date today?</button>
+            <button class="chip">Make me laugh</button>
+            <span class="chip-label">📚 After reading a story</span>
+            <button class="chip">What is the story about?</button>
+            <button class="chip">How does it end?</button>
+            <button class="chip">How long is it?</button>
+            <button class="chip">How big was the spring in the robin's wing?</button>
+            <button class="chip">Why is the sky blue?</button>
+          </div>
+        </details>
         <form id="ask-form" class="ask">
           <button type="button" id="mic" class="icon-btn" title="Speak your question" aria-label="Speak your question">🎤</button>
-          <input id="question" type="text" autocomplete="off" placeholder="Ask Navo Bot a question…" aria-label="Your question" maxlength="1000">
+          <input id="question" type="text" autocomplete="off" placeholder="Ask Navo a question…" aria-label="Your question" maxlength="1000">
           <button type="submit" class="btn">Ask</button>
         </form>
       </div>
 
       <!-- READ -->
       <div class="tab-body" id="tab-read" hidden>
-        <p class="hint">Paste text, open a <code>.txt</code> file, or pick a sample. Navo Bot reads it aloud and highlights each sentence.</p>
+        <p class="hint">Paste text, open a <code>.txt</code> file, or pick one of five original stories. Navo reads it aloud and highlights each sentence.</p>
         <div class="row">
           <label class="btn ghost file">📂 Open .txt file
             <input id="file" type="file" accept=".txt,.md,text/plain">
@@ -69,6 +107,7 @@
           <button id="read" class="btn">▶ Read aloud</button>
           <button id="pause" class="btn ghost" disabled>⏸ Pause</button>
           <button id="stop" class="btn ghost" disabled>⏹ Stop</button>
+          <button id="read-rec" class="btn ghost">🎬 Read &amp; save video</button>
         </div>
         <p class="hint">Then go to 💬 Talk and ask about it, for example “What is the story about?”</p>
       </div>
@@ -85,6 +124,8 @@
           <input id="pitch" type="range" min="0.5" max="2" step="0.1" value="1.1">
         </label>
         <label class="check"><input id="mute" type="checkbox"> Mute voice (text only)</label>
+        <label class="check"><input id="rec-sound" type="checkbox" checked> Include Navo's voice in videos</label>
+        <p class="hint" id="rec-hint">To record the voice, your browser asks to share this tab: pick this tab and turn on “Share tab audio”. Without it, videos are silent but have subtitles.</p>
         <button id="test-voice" class="btn ghost">🔊 Test voice</button>
         <p class="hint" id="brain-info"></p>
       </div>
@@ -95,6 +136,8 @@
   <script src="../js/config.js"></script>
   <script src="../ai-agent/js/config.js"></script>
   <script src="js/scene.js"></script>
+  <script src="js/recorder.js"></script>
+  <script src="js/tour.js"></script>
   <script src="js/brain.js"></script>
   <script src="js/avatar.js"></script>
 </body>

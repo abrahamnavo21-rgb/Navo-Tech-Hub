@@ -1,10 +1,17 @@
 // =========================================================================
-// Navo Bot — the isometric scene (pure SVG, no libraries)
+// Navo — the isometric character (pure SVG, no libraries)
 // =========================================================================
-// Everything is built from 3D boxes that are projected to the screen with an
-// isometric projection: x runs down-right, y runs down-left, z runs up.
-// The robot's face is drawn flat and then "skewed" onto the front of its
-// head, so expressions are easy to change.
+// Navo is an original character made for Navo Tech Hub: a hovering reader-bot
+// with a visor face, headphones, a cyan scarf, the "N" logo on its chest and
+// three data cubes orbiting its head.
+//
+// Everything is built from 3D boxes projected with an isometric projection:
+// x runs down-right, y runs down-left, z runs up. The face is drawn flat and
+// mapped onto the front of the head, so expressions are easy to change.
+//
+// All movement is calculated here in JavaScript, frame by frame, and written
+// straight into the SVG. That way a copy of the SVG at any moment shows
+// exactly what is on screen, which is what the video recorder needs.
 //
 // Public API (window.Scene):
 //   setMood(mood)        neutral | happy | thinking | surprised | sad | listening
@@ -13,12 +20,14 @@
 //   wave()               waves the arm once
 //   mouthPulse()         opens the mouth for one syllable (call on each word)
 //   lookAt(clientX, clientY)  eyes follow the pointer
+//   svg                  the <svg> element (for the video recorder)
 
 (function () {
   const NS = "http://www.w3.org/2000/svg";
   const C = Math.cos(Math.PI / 6); // 0.866
   const S = 0.5;
   const svg = document.getElementById("scene");
+  const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   // ---- Helpers ------------------------------------------------------------
   function h(tag, attrs, parent) {
@@ -31,7 +40,7 @@
   function P(x, y, z) { return [(x - y) * C, (x + y) * S - z]; }
   function pts(list) { return list.map((p) => P(...p).map((n) => n.toFixed(1)).join(",")).join(" "); }
 
-  // An isometric box. colors = [top, left(front), right(side)]
+  // An isometric box. colors = [top, left (front), right (side)]
   function box(parent, x, y, z, w, d, hgt, colors, cls) {
     const g = h("g", cls ? { class: cls } : {}, parent);
     const [top, left, right] = colors;
@@ -40,34 +49,67 @@
     h("polygon", { points: pts([[x, y, z + hgt], [x + w, y, z + hgt], [x + w, y + d, z + hgt], [x, y + d, z + hgt]]), fill: top }, g);
     return g;
   }
-  // A group whose 2D drawing lands on the plane y = yf, starting at x = x0,
-  // z = zTop (u goes along +x, v goes down).
+  // A group whose flat drawing lands on the front plane y = yf, starting at
+  // x = x0, z = zTop (u runs along +x, v runs down).
   function facePlane(parent, x0, yf, zTop) {
     const [e, f] = P(x0, yf, zTop);
     return h("g", { transform: `matrix(${C},${S},0,1,${e.toFixed(2)},${f.toFixed(2)})` }, parent);
   }
-  // Same for the side plane x = xf. Drawing starts at the near edge y = yMax
-  // and u runs towards -y, so text reads left to right.
+  // The side plane x = xf, starting at the near edge y = yMax (reads left to right).
   function sidePlane(parent, xf, yMax, zTop) {
     const [e, f] = P(xf, yMax, zTop);
     return h("g", { transform: `matrix(${C},${-S},0,1,${e.toFixed(2)},${f.toFixed(2)})` }, parent);
   }
+  function shade(hex, pct) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (c) => Math.max(0, Math.min(255, Math.round(c + (c * pct) / 100)));
+    const r = f(n >> 16), g = f((n >> 8) & 255), b = f(n & 255);
+    return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
+  }
+  const tri = (hex) => [shade(hex, 18), hex, shade(hex, -22)];
 
-  // ---- Palette ------------------------------------------------------------
-  const BODY = ["#f4f7fd", "#d5ddef", "#b3bfd9"];
-  const DARK = ["#5b6787", "#3e4866", "#2f3753"];
-  const ACCENT = ["#7fa6ff", "#5b8cff", "#3f6ee0"];
+  // ---- Palette (Navo Tech Hub brand) ---------------------------------------
+  const BLUE = "#5b8cff";
+  const CYAN = "#22d3ee";
+  const SHELL = ["#f6f8fe", "#dbe3f3", "#b8c4de"];
+  const DARK = ["#4a5577", "#343d5c", "#262d47"];
   const FLOOR = ["#2b3352", "#1f2640", "#171c31"];
+  const WOOD = ["#c89463", "#a8723f", "#87592e"];
+  const MOOD_COLOR = { neutral: CYAN, happy: "#6ee7b7", thinking: "#ffd166", surprised: "#f472b6", sad: "#7fa6ff", listening: "#ff7a7a" };
 
-  // ---- Defs (glow) ----------------------------------------------------------
+  // ---- Styles live inside the SVG so a saved copy looks the same -------------
+  h("style", {}, svg).textContent = `
+    .grid polyline { stroke: #36406a; stroke-width: .8; fill: none; }
+    .edge { stroke: ${BLUE}; stroke-width: 2; fill: none; opacity: .7; }
+    .eyes { fill: #8ff8ff; }
+    .eyes .line { fill: none; stroke: #8ff8ff; stroke-width: 3; stroke-linecap: round; }
+    .eyes .hole { fill: #10162e; }
+    .brows path { fill: none; stroke: #8ff8ff; stroke-width: 2; stroke-linecap: round; opacity: .85; }
+    .mouth { fill: none; stroke: #8ff8ff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .mouth.open { fill: #ff8fb1; }
+    .cheeks ellipse { fill: #ff8fb1; opacity: 0; }
+    [data-mood="happy"] .cheeks ellipse { opacity: .75; }
+    [data-mood="sad"] .eyes, [data-mood="sad"] .eyes .line { fill: #a8c8ff; stroke: #a8c8ff; }
+    [data-mood="sad"] .brows path, [data-mood="sad"] .mouth { stroke: #a8c8ff; }
+    .waves path { fill: none; stroke: #ff7a7a; stroke-width: 2; stroke-linecap: round; }
+    .logo-text { font: 800 15px Arial, sans-serif; fill: #fff; }
+    .side-text { font: 700 8px Arial, sans-serif; fill: #6b7799; letter-spacing: 1px; }
+  `;
+
+  // ---- Defs -------------------------------------------------------------------
   const defs = h("defs", {}, svg);
   const glow = h("filter", { id: "glow", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
   h("feGaussianBlur", { stdDeviation: "3", result: "b" }, glow);
   const merge = h("feMerge", {}, glow);
   h("feMergeNode", { in: "b" }, merge);
   h("feMergeNode", { in: "SourceGraphic" }, merge);
+  const soft = h("filter", { id: "soft", x: "-50%", y: "-50%", width: "200%", height: "200%" }, defs);
+  h("feGaussianBlur", { stdDeviation: "6" }, soft);
+  const grad = h("linearGradient", { id: "brand", x1: 0, y1: 0, x2: 1, y2: 1 }, defs);
+  h("stop", { offset: 0, "stop-color": BLUE }, grad);
+  h("stop", { offset: 1, "stop-color": CYAN }, grad);
 
-  // ---- Platform -----------------------------------------------------------
+  // ---- Platform -----------------------------------------------------------------
   const world = h("g", { class: "world" }, svg);
   box(world, -130, -130, -16, 260, 260, 16, FLOOR);
   const grid = h("g", { class: "grid" }, world);
@@ -75,17 +117,14 @@
     h("polyline", { points: pts([[i, -130, 0], [i, 130, 0]]) }, grid);
     h("polyline", { points: pts([[-130, i, 0], [130, i, 0]]) }, grid);
   }
-  // glowing edge
   h("polyline", { class: "edge", points: pts([[-130, 130, 0], [130, 130, 0], [130, -130, 0]]) }, world);
 
-  // ---- Bookshelf (left side, facing you) ----------------------------------
+  // ---- Bookshelf (left side, facing you) ----------------------------------------
   const shelf = h("g", { class: "shelf" }, world);
-  const WOOD = ["#c89463", "#a8723f", "#87592e"];
-  const BOOKS = ["#ff7a7a", "#ffd166", "#6ee7b7", "#7fa6ff", "#c084fc", "#f472b6", "#5eead4"];
+  const BOOKS = ["#ff7a7a", "#ffd166", "#6ee7b7", BLUE, "#c084fc", "#f472b6", CYAN];
   const SX = -98; // the open front of the shelf is the plane x = SX
   box(shelf, -124, -74, 0, 26, 100, 132, WOOD);
   [8, 50, 92].forEach((zs, row) => {
-    // dark opening
     h("polygon", { points: pts([[SX, -68, zs], [SX, 20, zs], [SX, 20, zs + 36], [SX, -68, zs + 36]]), fill: "#5a3a1c" }, shelf);
     let y = -66;
     let i = row * 3;
@@ -93,76 +132,68 @@
       const w = 6 + ((i * 7) % 5);
       const tall = 22 + ((i * 11) % 11);
       const col = BOOKS[i % BOOKS.length];
-      const lean = i % 9 === 4; // one short, wide "lying down" book now and then
-      box(shelf, SX - 16, y, zs, 15, Math.min(lean ? 16 : w, 18 - y), lean ? 7 : tall, [col, shade(col, -16), shade(col, -30)]);
-      y += (lean ? 16 : w) + 1;
+      const flat = i % 9 === 4; // a book lying down now and then
+      box(shelf, SX - 16, y, zs, 15, Math.min(flat ? 16 : w, 18 - y), flat ? 7 : tall, [col, shade(col, -16), shade(col, -30)]);
+      y += (flat ? 16 : w) + 1;
       i++;
     }
   });
 
-  // ---- Desk with lamp (back-right) ----------------------------------------
+  // ---- Desk with lamp (back right) ------------------------------------------------
   const desk = h("g", { class: "desk" }, world);
-  box(desk, 50, -120, 0, 8, 8, 52, WOOD);
-  box(desk, 106, -120, 0, 8, 8, 52, WOOD);
-  box(desk, 50, -84, 0, 8, 8, 52, WOOD);
-  box(desk, 106, -84, 0, 8, 8, 52, WOOD);
+  [[50, -120], [106, -120], [50, -84], [106, -84]].forEach(([x, y]) => box(desk, x, y, 0, 8, 8, 52, WOOD));
   box(desk, 44, -124, 52, 76, 52, 6, WOOD);
-  // stack of books
   box(desk, 60, -112, 58, 30, 22, 6, ["#ffd166", "#e8b341", "#c99a2c"]);
   box(desk, 62, -110, 64, 26, 20, 6, ["#6ee7b7", "#4fc99a", "#36a67c"]);
   box(desk, 59, -113, 70, 30, 22, 5, ["#ff7a7a", "#e35b5b", "#c24646"]);
-  // lamp
   box(desk, 100, -116, 58, 12, 12, 3, DARK);
-  h("line", { x1: P(106, -110, 61)[0], y1: P(106, -110, 61)[1], x2: P(106, -110, 96)[0], y2: P(106, -110, 96)[1], stroke: "#3e4866", "stroke-width": 3 }, desk);
-  h("circle", { cx: P(106, -110, 98)[0], cy: P(106, -110, 98)[1], r: 9, fill: "#ffe8a3", filter: "url(#glow)", class: "lamp" }, desk);
+  const [l1x, l1y] = P(106, -110, 61), [l2x, l2y] = P(106, -110, 96);
+  h("line", { x1: l1x, y1: l1y, x2: l2x, y2: l2y, stroke: "#3e4866", "stroke-width": 3 }, desk);
+  const lamp = h("circle", { cx: P(106, -110, 98)[0], cy: P(106, -110, 98)[1], r: 9, fill: "#ffe8a3", filter: "url(#glow)" }, desk);
 
-  // ---- Robot --------------------------------------------------------------
-  h("ellipse", { class: "shadow", cx: 0, cy: 6, rx: 54, ry: 24 }, world);
-  const robot = h("g", { class: "robot" }, world);
+  // ---- Navo -------------------------------------------------------------------------
+  const shadow = h("ellipse", { cx: 0, cy: 4, rx: 44, ry: 20, fill: "#000", opacity: 0.3 }, world);
+  const hoverGlow = h("ellipse", { cx: P(0, 0, 4)[0], cy: P(0, 0, 4)[1], rx: 34, ry: 17, fill: CYAN, opacity: 0.35, filter: "url(#soft)" }, world);
+  const bot = h("g", { class: "navo" }, world);
 
-  // legs + feet (back one first)
-  box(robot, -20, -10, 0, 14, 22, 9, DARK);
-  box(robot, -17, -6, 9, 9, 12, 32, BODY);
-  box(robot, 6, -10, 0, 14, 22, 9, DARK);
-  box(robot, 8, -6, 9, 9, 12, 32, BODY);
+  // hover thruster
+  box(bot, -13, -11, 22, 26, 22, 12, DARK);
+  const jet = h("ellipse", { cx: P(0, 0, 22)[0], cy: P(0, 0, 22)[1] + 2, rx: 14, ry: 7, fill: CYAN, filter: "url(#glow)" }, bot);
 
   // back arm (behind the body)
-  const backArm = h("g", { class: "arm back-arm" }, robot);
-  box(backArm, -36, -6, 50, 11, 12, 46, BODY);
-  box(backArm, -37, -7, 42, 13, 14, 10, ACCENT);
-  setOrigin(backArm, P(-30, 0, 94));
+  const backArm = h("g", {}, bot);
+  box(backArm, -35, -6, 48, 10, 12, 34, SHELL);
+  box(backArm, -37, -8, 38, 14, 16, 12, tri(BLUE));
+  const backPivot = P(-30, 0, 80);
 
   // body
-  box(robot, -25, -18, 40, 50, 36, 62, BODY);
-  // chest screen on the front face
-  const chest = facePlane(robot, -25, 18, 92);
-  h("rect", { x: 10, y: 8, width: 30, height: 26, rx: 5, fill: "#1b2140" }, chest);
-  const heart = h("circle", { class: "core", cx: 25, cy: 21, r: 7, fill: "#5b8cff", filter: "url(#glow)" }, chest);
-  h("rect", { x: 6, y: 40, width: 38, height: 4, rx: 2, fill: "#b3bfd9" }, chest);
-  // brand on the side
-  const side = sidePlane(robot, 25, 18, 92);
-  h("text", { x: 18, y: 26, "font-size": 9, "font-weight": 700, fill: "#5b6787", "text-anchor": "middle" }, side).textContent = "NAVO";
+  box(bot, -24, -18, 34, 48, 36, 54, SHELL);
+  box(bot, -24.5, -18.5, 40, 49, 37, 3, tri(BLUE)); // belt line
+  // chest logo (like the site's favicon)
+  const chest = facePlane(bot, -24, 18, 84);
+  const ring = h("rect", { x: 11, y: 5, width: 26, height: 26, rx: 7, fill: CYAN, filter: "url(#glow)", opacity: 0.6 }, chest);
+  h("rect", { x: 12, y: 6, width: 24, height: 24, rx: 6, fill: "url(#brand)" }, chest);
+  h("text", { class: "logo-text", x: 24, y: 24, "text-anchor": "middle" }, chest).textContent = "N";
+  // name on the side
+  const side = sidePlane(bot, 24, 18, 84);
+  h("text", { class: "side-text", x: 18, y: 22, "text-anchor": "middle" }, side).textContent = "NAVO";
 
-  // neck
-  box(robot, -7, -7, 102, 14, 14, 6, DARK);
+  // scarf (it doubles as the neck) and its tail
+  box(bot, -16, -16, 86, 32, 32, 10, tri(CYAN));
+  box(bot, 6, 16, 64, 8, 4, 26, tri(shade(CYAN, -12)));
+  box(bot, 6, 16, 60, 8, 4, 4, tri(shade(CYAN, -25)));
 
   // head
-  const head = h("g", { class: "head" }, robot);
-  box(head, -30, -24, 108, 60, 48, 50, BODY);
-  // ear lights
-  box(head, -40, -8, 122, 10, 16, 20, ACCENT);
-  box(head, 30, -8, 122, 8, 16, 20, ACCENT);
-  // antenna
-  const [ax, ay] = P(0, 0, 158);
-  const [bx, by] = P(0, 0, 182);
-  h("line", { x1: ax, y1: ay, x2: bx, y2: by, stroke: "#3e4866", "stroke-width": 3, "stroke-linecap": "round" }, head);
-  const bulb = h("circle", { class: "bulb", cx: bx, cy: by - 4, r: 6, fill: "#5b8cff", filter: "url(#glow)" }, head);
-
-  setOrigin(head, P(0, 0, 106));
-
-  // face (drawn flat, mapped onto the front of the head, 60 x 50 units)
-  const face = facePlane(head, -30, 24, 158);
-  h("rect", { x: 5, y: 5, width: 50, height: 40, rx: 9, fill: "#141a33" }, face);
+  const head = h("g", {}, bot);
+  box(head, -42, -12, 106, 10, 24, 26, DARK); // back ear cup
+  box(head, -40, -4, 130, 4, 8, 20, DARK);    // back band
+  box(head, -32, -24, 96, 64, 48, 48, SHELL);
+  box(head, -40, -4, 144, 80, 8, 6, DARK);    // band over the top
+  // face (drawn flat, mapped onto the front of the head, 64 x 48 units)
+  const faceRoot = facePlane(head, -32, 24, 144);
+  h("rect", { x: 4, y: 4, width: 56, height: 40, rx: 10, fill: "#10162e" }, faceRoot);
+  h("rect", { x: 4, y: 4, width: 56, height: 40, rx: 10, fill: "none", stroke: CYAN, "stroke-width": 1, opacity: 0.4 }, faceRoot);
+  const face = h("g", { transform: "translate(2 -1)" }, faceRoot);
   const brows = h("g", { class: "brows" }, face);
   const browL = h("path", {}, brows);
   const browR = h("path", {}, brows);
@@ -170,42 +201,42 @@
   const eyeL = h("g", {}, eyes);
   const eyeR = h("g", {}, eyes);
   const cheeks = h("g", { class: "cheeks" }, face);
-  h("ellipse", { cx: 12, cy: 32, rx: 4, ry: 2.5 }, cheeks);
-  h("ellipse", { cx: 48, cy: 32, rx: 4, ry: 2.5 }, cheeks);
+  h("ellipse", { cx: 10, cy: 33, rx: 4, ry: 2.5 }, cheeks);
+  h("ellipse", { cx: 50, cy: 33, rx: 4, ry: 2.5 }, cheeks);
   const mouth = h("path", { class: "mouth", filter: "url(#glow)" }, face);
+  box(head, 36, -4, 130, 4, 8, 20, DARK);     // front band
+  box(head, 32, -12, 106, 10, 24, 26, DARK);  // front ear cup
+  box(head, 42, -8, 110, 2, 16, 18, tri(CYAN)); // ear light
+  const headPivot = P(0, 0, 96);
 
   // front arm (in front of the body)
-  const frontArm = h("g", { class: "arm front-arm" }, robot);
-  box(frontArm, 25, -6, 50, 11, 12, 46, BODY);
-  box(frontArm, 24, -7, 42, 13, 14, 10, ACCENT);
-  setOrigin(frontArm, P(30, 0, 94));
+  const frontArm = h("g", {}, bot);
+  box(frontArm, 25, -6, 48, 10, 12, 34, SHELL);
+  box(frontArm, 23, -8, 38, 14, 16, 12, tri(BLUE));
+  const frontPivot = P(30, 0, 80);
 
-  // the book the robot reads from
-  const book = h("g", { class: "book" }, robot);
-  h("polygon", { points: pts([[-26, 32, 62], [0, 40, 58], [0, 40, 88], [-26, 32, 92]]), fill: "#5b8cff" }, book);
-  h("polygon", { points: pts([[0, 40, 58], [26, 32, 62], [26, 32, 92], [0, 40, 88]]), fill: "#3f6ee0" }, book);
-  h("polygon", { points: pts([[-24, 30, 92], [0, 37, 88], [24, 30, 92], [0, 33, 96]]), fill: "#fdf6e3" }, book);
-  h("line", { x1: P(0, 40, 58)[0], y1: P(0, 40, 58)[1], x2: P(0, 40, 88)[0], y2: P(0, 40, 88)[1], stroke: "#ffd166", "stroke-width": 2 }, book);
-  const bookTitle = facePlane(book, -22, 33, 86);
-  h("text", { x: 10, y: 14, "font-size": 11, "text-anchor": "middle" }, bookTitle).textContent = "📖";
+  // the book Navo reads from
+  const book = h("g", { opacity: 0 }, bot);
+  h("polygon", { points: pts([[-26, 32, 54], [0, 40, 50], [0, 40, 80], [-26, 32, 84]]), fill: BLUE }, book);
+  h("polygon", { points: pts([[0, 40, 50], [26, 32, 54], [26, 32, 84], [0, 40, 80]]), fill: shade(BLUE, -22) }, book);
+  h("polygon", { points: pts([[-24, 30, 84], [0, 37, 80], [24, 30, 84], [0, 33, 88]]), fill: "#fdf6e3" }, book);
+  const [s1x, s1y] = P(0, 40, 50), [s2x, s2y] = P(0, 40, 80);
+  h("line", { x1: s1x, y1: s1y, x2: s2x, y2: s2y, stroke: "#ffd166", "stroke-width": 2 }, book);
+  const cover = facePlane(book, -22, 33, 78);
+  h("text", { x: 10, y: 14, "font-size": 11, "text-anchor": "middle" }, cover).textContent = "📖";
 
   // listening waves
-  const waves = h("g", { class: "waves" }, robot);
-  for (let i = 1; i <= 3; i++) {
-    const [wx, wy] = P(-44, 0, 132);
-    h("path", { d: `M ${wx - i * 8} ${wy - i * 7} q ${-i * 5} ${i * 7} 0 ${i * 14}`, style: `animation-delay:${i * 0.2}s` }, waves);
-  }
+  const waves = h("g", { class: "waves" }, bot);
+  const waveArcs = [1, 2, 3].map((i) => {
+    const [wx, wy] = P(-46, 0, 120);
+    return h("path", { d: `M ${wx - i * 8} ${wy - i * 7} q ${-i * 5} ${i * 7} 0 ${i * 14}`, opacity: 0 }, waves);
+  });
 
-  function setOrigin(el, [x, y]) { el.style.transformOrigin = `${x}px ${y}px`; }
+  // orbiting data cubes
+  const bits = [0, 1, 2].map(() => h("g", {}, bot));
+  bits.forEach((g) => box(g, -4, -4, -4, 8, 8, 8, tri(CYAN)));
 
-  function shade(hex, pct) {
-    const n = parseInt(hex.slice(1), 16);
-    const f = (c) => Math.max(0, Math.min(255, Math.round(c + (c * pct) / 100)));
-    const r = f(n >> 16), g = f((n >> 8) & 255), b = f(n & 255);
-    return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
-  }
-
-  // ---- Expressions --------------------------------------------------------
+  // ---- Expressions ------------------------------------------------------------------
   // Eye shapes are drawn around (0,0) and placed at (18,22) and (42,22).
   const EYES = {
     neutral:   () => `<rect x="-5" y="-6" width="10" height="12" rx="4"/>`,
@@ -232,10 +263,10 @@
     thinking:  "M 25 36 Q 31 34 36 37",
   };
   const OPEN = ["M 23 34 Q 30 44 37 34 Z", "M 25 34 Q 30 40 35 34 Z", "M 22 34 Q 30 46 38 34 Z"];
-  const BULB = { neutral: "#5b8cff", happy: "#6ee7b7", thinking: "#ffd166", surprised: "#f472b6", sad: "#7fa6ff", listening: "#ff7a7a" };
 
   let mood = "neutral";
   let speaking = false;
+  let reading = false;
   let look = [0, 0];
 
   function drawEyes() {
@@ -255,11 +286,20 @@
     browL.setAttribute("d", l);
     browR.setAttribute("d", r);
     if (!speaking) mouth.setAttribute("d", MOUTHS[mood]);
-    bulb.setAttribute("fill", BULB[mood]);
-    heart.setAttribute("fill", BULB[mood]);
+    const col = MOOD_COLOR[mood];
+    ring.setAttribute("fill", col);
+    jet.setAttribute("fill", col);
+    hoverGlow.setAttribute("fill", col);
+    const [top, front, right] = tri(col);
+    bits.forEach((g) => {
+      const faces = g.querySelectorAll("polygon");
+      faces[0].setAttribute("fill", front);
+      faces[1].setAttribute("fill", right);
+      faces[2].setAttribute("fill", top);
+    });
   }
 
-  // ---- Talking --------------------------------------------------------------
+  // ---- Talking ----------------------------------------------------------------------
   let mouthTimer = null;
   let closeTimer = null;
   function mouthPulse() {
@@ -277,44 +317,117 @@
     svg.classList.toggle("speaking", on);
     clearInterval(mouthTimer);
     if (on) {
-      // Steady flapping as a fallback: some browsers send no word events.
-      mouthTimer = setInterval(mouthPulse, 170);
+      mouthTimer = setInterval(mouthPulse, 170); // some browsers send no word events
     } else {
       clearTimeout(closeTimer);
       mouth.classList.remove("open");
       mouth.setAttribute("d", MOUTHS[mood]);
     }
   }
+  function setReading(on) { reading = on; svg.classList.toggle("reading", on); }
 
-  function setReading(on) { svg.classList.toggle("reading", on); }
+  let waveStart = -1;
+  function wave() { waveStart = performance.now(); }
 
-  function wave() {
-    svg.classList.remove("waving");
-    void svg.getBoundingClientRect(); // restart the animation
-    svg.classList.add("waving");
-    setTimeout(() => svg.classList.remove("waving"), 1700);
-  }
-
-  // ---- Eyes follow the pointer ---------------------------------------------
+  // ---- Eyes follow the pointer ---------------------------------------------------------
   function lookAt(clientX, clientY) {
     if (mood === "happy") return;
     const r = svg.getBoundingClientRect();
-    const cx = r.left + r.width / 2;
-    const cy = r.top + r.height * 0.35;
-    const dx = Math.max(-1, Math.min(1, (clientX - cx) / (r.width / 2)));
-    const dy = Math.max(-1, Math.min(1, (clientY - cy) / (r.height / 2)));
+    const dx = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / (r.width / 2)));
+    const dy = Math.max(-1, Math.min(1, (clientY - (r.top + r.height * 0.35)) / (r.height / 2)));
     look = [dx * 3, dy * 3];
     drawEyes();
   }
 
-  // ---- Blinking --------------------------------------------------------------
-  function blink() {
-    eyes.classList.add("blink");
-    setTimeout(() => eyes.classList.remove("blink"), 140);
-    setTimeout(blink, 2500 + Math.random() * 3500);
+  // ---- Blinking ------------------------------------------------------------------------
+  let blinkUntil = 0;
+  (function scheduleBlink() {
+    setTimeout(() => { blinkUntil = performance.now() + 140; scheduleBlink(); }, 2500 + Math.random() * 3500);
+  })();
+
+  // ---- Animation loop ----------------------------------------------------------------
+  // Each pose value eases towards its target, so changes look smooth.
+  const pose = { front: 0, back: 0, headTilt: 0, headY: 0, book: 0, spin: 1 };
+  function targets() {
+    const t = { front: 0, back: 0, headTilt: 0, headY: 0, book: 0, spin: 1 };
+    if (mood === "thinking") { t.headTilt = -4; t.spin = 3; }
+    if (mood === "listening") { t.headTilt = 5; }
+    if (mood === "surprised") { t.headY = -5; t.spin = 4; }
+    if (mood === "sad") { t.headTilt = 3; t.headY = 3; t.spin = 0.4; }
+    if (mood === "happy") { t.spin = 2; }
+    if (reading) { t.front = 30; t.back = 32; t.headTilt = -3; t.headY = 2; t.book = 1; }
+    return t;
   }
-  setTimeout(blink, 2000);
+
+  let last = performance.now();
+  let orbit = 0;
+  const fx = (n) => n.toFixed(1);
+  function frame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
+    last = now;
+    const s = now / 1000;
+    const goal = targets();
+    const k = 1 - Math.exp(-dt * 9);
+    for (const key in pose) pose[key] += (goal[key] - pose[key]) * k;
+
+    // hovering
+    const bob = calm ? 0 : Math.sin(s * 2.1) * 5 + (speaking ? Math.sin(s * 14) * 0.8 : 0);
+    bot.setAttribute("transform", `translate(0 ${(-bob).toFixed(2)})`);
+    const sc = 1 - bob / 40;
+    shadow.setAttribute("rx", fx(44 * sc));
+    shadow.setAttribute("ry", fx(20 * sc));
+    hoverGlow.setAttribute("opacity", (0.28 + 0.1 * Math.sin(s * 6)).toFixed(2));
+    jet.setAttribute("opacity", (0.75 + 0.25 * Math.sin(s * 18)).toFixed(2));
+    lamp.setAttribute("opacity", Math.sin(s * 1.3) > 0.985 ? 0.6 : 1);
+    ring.setAttribute("opacity", (0.45 + 0.3 * Math.sin(s * (speaking ? 10 : 3))).toFixed(2));
+
+    // arms (a wave takes over the front arm for 1.6 s)
+    let front = pose.front;
+    if (waveStart >= 0) {
+      const w = (now - waveStart) / 1600;
+      if (w >= 1) waveStart = -1;
+      else {
+        const lift = Math.sin((Math.min(1, w * 4) * Math.PI) / 2) * (w > 0.8 ? (1 - w) / 0.2 : 1);
+        front = front * (1 - lift) + lift * (-150 + 15 * Math.sin(w * Math.PI * 8));
+      }
+    }
+    frontArm.setAttribute("transform", `rotate(${fx(front)} ${fx(frontPivot[0])} ${fx(frontPivot[1])})`);
+    backArm.setAttribute("transform", `rotate(${fx(pose.back)} ${fx(backPivot[0])} ${fx(backPivot[1])})`);
+
+    // head
+    const nod = speaking && !calm ? Math.sin(s * 7) * 1.2 : 0;
+    head.setAttribute("transform", `translate(0 ${(pose.headY + nod).toFixed(2)}) rotate(${pose.headTilt.toFixed(2)} ${fx(headPivot[0])} ${fx(headPivot[1])})`);
+    if (now < blinkUntil) eyes.setAttribute("transform", "translate(0 22) scale(1 0.1) translate(0 -22)");
+    else eyes.removeAttribute("transform");
+
+    // book
+    book.setAttribute("opacity", pose.book.toFixed(2));
+    book.setAttribute("transform", `translate(0 ${fx((1 - pose.book) * 14)})`);
+
+    // listening waves
+    waveArcs.forEach((arc, i) => {
+      const p = (s * 0.9 + i * 0.2) % 1;
+      arc.setAttribute("opacity", mood === "listening" ? (Math.sin(p * Math.PI) * 0.9).toFixed(2) : 0);
+    });
+
+    // orbiting data cubes
+    orbit += dt * pose.spin * (calm ? 0.3 : 1.4);
+    bits.forEach((g, i) => {
+      const a = orbit + (i * Math.PI * 2) / 3;
+      const [x, y] = P(Math.cos(a) * 40, Math.sin(a) * 40, 172 + Math.sin(s * 2 + i) * 4);
+      g.setAttribute("transform", `translate(${fx(x)} ${fx(y)})`);
+      // cubes on the far side of the orbit go behind the head
+      const behind = Math.cos(a) + Math.sin(a) < 0;
+      if (behind !== g._behind) {
+        g._behind = behind;
+        if (behind) bot.insertBefore(g, head); else bot.appendChild(g);
+      }
+    });
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 
   setMood("neutral");
-  window.Scene = { setMood, setSpeaking, setReading, wave, mouthPulse, lookAt, get mood() { return mood; } };
+  window.Scene = { setMood, setSpeaking, setReading, wave, mouthPulse, lookAt, svg, get mood() { return mood; } };
 })();

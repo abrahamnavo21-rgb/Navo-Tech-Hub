@@ -12,9 +12,15 @@ JavaScript, ready to host for free on GitHub Pages.
   - works instantly with built-in answers (no setup)
   - optional real AI (Claude) through a free Cloudflare Worker that keeps the API key secret
   - automatic fallback to built-in answers if the AI is unavailable
-- **Navo Bot** (`avatar/`): an isometric robot that speaks its answers, listens
+- **Navo** (`avatar/`): an original isometric character (a hovering reader-bot
+  with headphones, a cyan scarf and the N logo) that speaks its answers, listens
   through the microphone, reads books and text aloud, reacts with expressions,
-  and answers questions (uses the AI agent when connected, built-in answers otherwise)
+  and answers questions (uses the AI agent when connected, built-in answers otherwise).
+  Press **🎬 Record video** (or **Read & save video**) to download what Navo
+  says or reads as an MP4/WebM video with subtitles (up to 10 minutes).
+  **▶ Watch the tour** shows every feature with an example in about 4 minutes,
+  and **🎬 Save tour as video** downloads that tour as a video. Five original
+  stories are built in; edit the tour in `avatar/js/tour.js`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - 14 automated tests (browser tests for the site, unit tests for the AI connector)
