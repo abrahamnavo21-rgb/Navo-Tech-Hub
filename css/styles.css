@@ -207,6 +207,10 @@ p { margin: 0 0 1em; color: var(--muted); }
 }
 
 /* ---------- Tablets & phones ---------- */
+/* Tablets: keep the menu on one line. */
+@media (min-width: 721px) and (max-width: 1000px) {
+  .nav-menu { gap: .85rem; font-size: .9rem; white-space: nowrap; }
+}
 @media (max-width: 900px) {
   .hero-grid, .about-grid, .contact-grid { grid-template-columns: 1fr; }
   .cards, .steps { grid-template-columns: 1fr 1fr; }
