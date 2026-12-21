@@ -70,10 +70,36 @@
     const bar = (r, len, seg = 28) => new THREE.CylinderGeometry(r, r, len, seg).rotateZ(PI / 2);
     const rod = (r, len, seg = 20) => new THREE.CylinderGeometry(r, r, len, seg);
     const slab = (shape, w, seg = 20) => new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false, curveSegments: seg }).translate(0, 0, -w / 2).rotateY(PI / 2);
+    // The same with softly rounded edges, like metal that was cast in a mould.
+    const cast = (shape, w) => new THREE.ExtrudeGeometry(shape, { depth: w - 0.05, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 24 }).translate(0, 0, 0.025 - w / 2).rotateY(PI / 2);
     const plate = (shape, h) => new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 28 }).rotateX(-PI / 2);
     const rect = (w, h) => new THREE.Shape([[-w, -h], [w, -h], [w, h], [-w, h]].map((p) => new THREE.Vector2(...p)));
     const hole = (s, x, y, r) => { s.holes.push(new THREE.Path().absarc(x, y, r, 0, PI * 2, true)); return s; };
     const hoop = (R1, r1, w) => slab(hole(new THREE.Shape().absarc(0, 0, R1, 0, PI * 2), 0, 0, r1), w);
+    // Cuts curved, windmill-style openings: the Navo look for every wheel.
+    function swirl(s, n, r0, r1, twist, half) {
+      for (let i = 0; i < n; i++) {
+        const side = (sign) => Array.from({ length: 13 }, (_, k) => {
+          const u = k / 12, q = r0 + (r1 - r0) * u, a = i / n * PI * 2 + twist * u + sign * half * Math.sin(PI * (0.12 + 0.76 * u));
+          return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q);
+        });
+        s.holes.push(new THREE.Path([...side(-1), ...side(1).reverse()]));
+      }
+      return s;
+    }
+    // Words and numbers painted on the metal. Redrawn once the page's font has loaded.
+    const signs = [];
+    function sign(text, w, h, color) {
+      const c = document.createElement("canvas"); c.height = 128; c.width = Math.round(128 * w / h);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+      const draw = () => {
+        const g = c.getContext("2d"); g.clearRect(0, 0, c.width, c.height);
+        g.font = "700 112px Fredoka, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color;
+        g.fillText(text, c.width / 2, 70, c.width - 8); tex.needsUpdate = true;
+      };
+      draw(); signs.push(draw);
+      return { geo: new THREE.PlaneGeometry(w, h), opt: { map: tex, transparent: true, metalness: 0, side: THREE.FrontSide } };
+    }
     const pipe = (pts, r, seg = 28) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), seg, r, 16);
 
     // --- Crankshaft ---
@@ -84,7 +110,7 @@
       web.moveTo(0.25, 0.5); web.absarc(0, 0.5, 0.25, 0, PI);
       web.lineTo(-0.3, 0); web.lineTo(-0.6, -0.18);
       web.absarc(0, 0, 0.63, PI + 0.29, -0.29); web.lineTo(0.3, 0);
-      const webGeo = slab(web, 0.15), pinGeo = bar(0.19, 0.4);
+      const webGeo = cast(web, 0.15), pinGeo = bar(0.19, 0.4);
       let from = -3.35;
       CYL.forEach((x, i) => {
         const g = new THREE.Group();
@@ -107,9 +133,9 @@
         const r = i % 4 < 2 ? 1.08 : 1.02, a = i / (n * 4) * PI * 2;
         s[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r);
       }
-      for (let i = 0; i < 6; i++) hole(s, Math.cos(i * PI / 3) * 0.62, Math.sin(i * PI / 3) * 0.62, 0.17);
+      swirl(s, 7, 0.42, 0.86, 0.75, 0.24);
       add(fly, slab(s, 0.2), m);
-      add(fly, bar(0.3, 0.32), mat("flywheel", "#c9d0dc", { metalness: 0.6 }));
+      add(fly, bar(0.3, 0.32), mat("flywheel", "#22c3de", { metalness: 0.6 }));
       anchor("flywheel", 3.1, 0.75, 0.6);
     }
 
@@ -120,7 +146,7 @@
       const ring = mat("piston", "#3b4254"), pinM = mat("piston", "#98a2b5", { metalness: 0.6 });
       const blue = mat("rod", "#2f6fde");
       const beam = new THREE.Shape([[-0.15, 0.2], [0.15, 0.2], [0.09, L - 0.13], [-0.09, L - 0.13]].map((p) => new THREE.Vector2(...p)));
-      const gRod = [hoop(0.29, 0.19, 0.26), slab(beam, 0.14), hoop(0.17, 0.09, 0.24)];
+      const gRod = [hoop(0.29, 0.19, 0.26), cast(beam, 0.14), hoop(0.17, 0.09, 0.24)];
       const gCrown = rod(0.485, 0.26, 40), gRing = rod(0.497, 0.035, 40), gPin = bar(0.09, 0.8);
       const gSkirt = new THREE.CylinderGeometry(0.485, 0.485, 0.42, 40, 1, true), gGas = rod(0.47, 1, 32);
       CYL.forEach((x) => {
@@ -149,6 +175,21 @@
       outline(add(parts.block, plate(box, 1.05), m, 0, -0.25));
       const wall = hole(rect(0.9, 0.35), 0, 0, 0.23), gw = slab(wall, 0.1);
       for (const x of [-1.3, 0, 1.3]) add(parts.block, gw, m, x, 0, 0);
+      // Strengthening ribs, brass plugs, bolts and the engine's name.
+      const trim = shell("block", "#aeb8c8", 0.2), brass = shell("block", "#d9a033", 0.35), dark = shell("block", "#4a5268", 0.35);
+      const rib = new THREE.BoxGeometry(0.09, 1.5, 0.1), bolt = new THREE.CylinderGeometry(0.06, 0.06, 0.08, 6);
+      const plug = rod(0.15, 0.06).rotateX(PI / 2);
+      for (const z of [0.96, -0.96]) {
+        for (const x of [-2.65, -1.3, 0, 1.3, 2.65]) if (x || z < 0) add(parts.block, rib, trim, x, 1.72, z);
+        for (const x of CYL) add(parts.block, plug, brass, x, 1.15, z);
+        for (let x = -2.6; x < 2.7; x += 0.65) add(parts.block, bolt, dark, x, -0.12, z * 1.1);
+      }
+      const rim = rect(2.8, 1.12);
+      rim.holes.push(new THREE.Path(rect(2.6, 0.9).getPoints().reverse()));
+      add(parts.block, plate(rim, 0.08), trim, 0, -0.24);
+      const name = sign("NAVO N4", 2.5, 0.62, "#1746b8"), nm = shell("block", "#ffffff", 0.25);
+      nm.setValues(name.opt);
+      add(parts.block, name.geo, nm, 0, 1.85, 1.02);
       anchor("block", 2.4, 1.5, 0.8);
     }
 
@@ -161,6 +202,12 @@
       add(parts.pan, new THREE.BoxGeometry(5.5, 0.08, 2.04), m, 0, -1.26);
       const oil = mat("pan", "#b5610a", { metalness: 0, roughness: 0.15 });
       add(parts.pan, new THREE.BoxGeometry(5.28, 0.3, 1.82), oil, 0, -1.06);
+      // The oil filter (orange can) and the dipstick (yellow loop).
+      const can = mat("pan", "#f0762b", { metalness: 0.1 }), wire = mat("pan", "#ffe14d", { metalness: 0 }), tube = mat("pan", "#8d97ab");
+      add(parts.pan, rod(0.24, 0.5, 28).rotateX(PI / 2), can, 2.2, 0.25, 1.3);
+      add(parts.pan, rod(0.17, 0.08, 6).rotateX(PI / 2), tube, 2.2, 0.25, 1.58);
+      add(parts.pan, pipe([V(-2.35, -0.7, 1.05), V(-2.35, 0.2, 1.22), V(-2.35, 1.3, 1.2), V(-2.35, 2.2, 1.3)], 0.035), tube);
+      add(parts.pan, new THREE.TorusGeometry(0.11, 0.03, 8, 24), wire, -2.35, 2.33, 1.31);
       anchor("pan", 0.6, -1, 1.02);
     }
 
@@ -223,12 +270,12 @@
     // --- Timing belt and its three toothed wheels ---
     const wheels = [], belt = {};
     {
-      const dark = mat("belt", "#4a5268", { metalness: 0.5 }), mark = mat("belt", "#ffffff"), rub = mat("belt", "#20242e", { metalness: 0, roughness: 0.8 });
+      const dark = mat("belt", "#22c3de", { metalness: 0.45 }), mark = mat("belt", "#ffffff"), rub = mat("belt", "#20242e", { metalness: 0, roughness: 0.8 });
       const list = [[0, 0, 0.31], [camY, camZ, 0.62], [camY, -camZ, 0.62]];
       list.forEach(([y, z, r], k) => {
         const g = new THREE.Group(); g.position.set(-3.15, y, z);
         const s = new THREE.Shape().absarc(0, 0, r - 0.03, 0, PI * 2);
-        if (k) for (let i = 0; i < 5; i++) hole(s, Math.cos(i * PI * 0.4) * 0.35, Math.sin(i * PI * 0.4) * 0.35, 0.12);
+        if (k) swirl(s, 5, 0.2, 0.5, 0.75, 0.33);
         add(g, slab(s, 0.26), dark); add(g, bar(0.1, 0.36), mark);
         add(g, new THREE.BoxGeometry(0.03, r * 0.3, 0.05), mark, -0.14, r * 0.8);
         parts.belt.add(g); wheels.push(g);
@@ -277,11 +324,13 @@
     const sparks = [];
     {
       const metal = mat("plug", "#b4bccb", { metalness: 0.7 }), white = mat("plug", "#ffffff", { metalness: 0 }), cap = mat("plug", "#262b38", { metalness: 0.1 });
-      CYL.forEach((x) => {
+      CYL.forEach((x, i) => {
         const g = new THREE.Group(); g.position.set(x, 2.62, 0);
         add(g, rod(0.018, 0.1, 8), metal, 0, -0.03); add(g, rod(0.075, 0.3), metal, 0, 0.17);
         add(g, rod(0.13, 0.13, 6), metal, 0, 0.38); add(g, rod(0.075, 0.42), white, 0, 0.65);
         add(g, rod(0.12, 0.75), cap, 0, 1.2); add(g, new THREE.BoxGeometry(0.42, 0.18, 0.34), cap, 0, 1.66);
+        const n = sign(String(i + 1), 0.3, 0.3, "#ffcf33"), nm = mat("plug", "#ffffff", n.opt);
+        add(g, n.geo.rotateX(-PI / 2), nm, 0, 1.755);
         const s = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: "#fffbe0" }));
         s.position.y = -0.06; s.raycast = () => {}; g.add(s); sparks.push(s);
         parts.plug.add(g);
@@ -289,38 +338,58 @@
       anchor("plug", CYL[1], 4.3, 0.15);
     }
 
-    // --- Valve cover: a rounded lid ---
+    // --- Valve cover: two tunnels, one over each camshaft, with a valley for the spark plugs ---
     {
-      const m = shell("cover", "#2f6fde", 0.16);
-      const s = new THREE.Shape();
-      s.moveTo(-1.02, 0); s.lineTo(1.02, 0); s.lineTo(1.02, 0.55); s.quadraticCurveTo(1.02, 0.86, 0.7, 0.86);
-      s.lineTo(-0.7, 0.86); s.quadraticCurveTo(-1.02, 0.86, -1.02, 0.55);
-      const h = new THREE.Path();
-      h.moveTo(-0.95, 0); h.lineTo(-0.95, 0.55); h.quadraticCurveTo(-0.95, 0.79, -0.68, 0.79);
-      h.lineTo(0.68, 0.79); h.quadraticCurveTo(0.95, 0.79, 0.95, 0.55); h.lineTo(0.95, 0);
-      const arch = new THREE.Shape([...s.getPoints(8).slice(1), ...h.getPoints(8)]);
-      outline(add(parts.cover, slab(arch, 5.3), m, 0, 3.34));
-      const end = slab(s, 0.08);
-      add(parts.cover, end, m, 2.7, 3.34); add(parts.cover, end, m, -2.7, 3.34);
-      add(parts.cover, rod(0.2, 0.14), mat("cover", "#ffffff", { metalness: 0 }), 2.45, 4.27, 0.45);
-      anchor("cover", 1.3, 4.2, 0.6);
+      const m = shell("cover", "#2358dc", 0.14), fin = shell("cover", "#22c3de", 0.3);
+      const Z = 0.69, Y = 0.56, P = (x, y) => new THREE.Vector2(x, y);
+      const arc = (z, q, from, to) => Array.from({ length: 17 }, (_, k) => { const a = from + (to - from) * k / 16; return P(z + Math.cos(a) * q, Y + Math.sin(a) * q); });
+      const out = [P(1.06, 0), ...arc(Z, 0.37, 0, PI), P(0.32, 0.41), P(-0.32, 0.41), ...arc(-Z, 0.37, 0, PI), P(-1.06, 0)];
+      const inn = [P(-1.01, 0), ...arc(-Z, 0.32, PI, 0), P(-0.37, 0.36), P(0.37, 0.36), ...arc(Z, 0.32, PI, 0), P(1.01, 0)];
+      outline(add(parts.cover, slab(new THREE.Shape([...out, ...inn]), 5.3), m, 0, 3.34));
+      const end = slab(new THREE.Shape(out), 0.08);
+      add(parts.cover, end, m, 2.69, 3.34); add(parts.cover, end, m, -2.69, 3.34);
+      for (const z of [Z, -Z]) {
+        const g = slab(new THREE.Shape([...arc(z, 0.41, 0, PI), ...arc(z, 0.37, PI, 0)]), 0.07);
+        for (let x = -2.4; x < 2.5; x += 0.4) if (z < 0 || x < 1.9) add(parts.cover, g, fin, x, 3.34);
+      }
+      add(parts.cover, rod(0.19, 0.16, 8), mat("cover", "#ffffff", { metalness: 0 }), 2.25, 4.33, Z);
+      add(parts.cover, new THREE.BoxGeometry(0.3, 0.08, 0.07), mat("cover", "#262b38"), 2.25, 4.44, Z);
+      anchor("cover", 1.3, 4.25, Z);
     }
 
     // --- Pipes: air in on one side, smoke out on the other ---
     const flows = [];
     {
-      const m = shell("intake", "#2b9bd8", 0.28), n = shell("exhaust", "#a9501f", 0.4);
-      add(parts.intake, new THREE.CapsuleGeometry(0.36, 4.3, 8, 24).rotateZ(PI / 2), m, 0, 3.6, 2.3);
-      add(parts.intake, bar(0.24, 0.9), m, -2.9, 3.6, 2.3);
-      add(parts.exhaust, pipe([V(0, 1.1, -2), V(0.1, 0.5, -2), V(0.8, 0.15, -2), V(2.9, 0.1, -2)], 0.27), n);
+      const m = shell("intake", "#2b9bd8", 0.5), n = shell("exhaust", "#ffffff", 0.5), lip = mat("intake", "#ffffff", { metalness: 0.1 });
+      n.vertexColors = true; n.metalness = 0.5;
+      // Heat stains the metal: blue near the engine, then purple, then gold.
+      const HEAT = ["#3f74d8", "#8c4fb8", "#d0893a", "#b9a58c"].map((c) => new THREE.Color(c)), tone = new THREE.Color();
+      function stain(g, from, to) {
+        const uv = g.attributes.uv, c = [];
+        for (let i = 0; i < uv.count; i++) {
+          const h = Math.min(2.999, (from + (to - from) * uv.getX(i)) * 3), k = Math.floor(h);
+          tone.copy(HEAT[k]).lerp(HEAT[k + 1], h - k); c.push(tone.r, tone.g, tone.b);
+        }
+        g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3));
+        return g;
+      }
+      // Each cylinder breathes through its own trumpet.
+      const horn = new THREE.LatheGeometry(Array.from({ length: 12 }, (_, k) => new THREE.Vector2(0.2 + 0.19 * (k / 11) ** 2.4, k / 11 * 0.42)), 32);
+      const rim = new THREE.TorusGeometry(0.39, 0.03, 10, 36).rotateX(PI / 2), collar = rod(0.26, 0.16, 28);
+      add(parts.intake, bar(0.045, 4.7), lip, 0, 3.32, 1.38);
+      add(parts.exhaust, stain(pipe([V(0, 1.1, -2), V(0.1, 0.5, -2), V(0.8, 0.15, -2), V(2.9, 0.1, -2)], 0.27), 0.65, 1), n);
       CYL.forEach((x, i) => {
-        const a = [V(x, 3.55, 2.2), V(x, 3.45, 1.7), V(x, 3.08, 1.35), V(x, 3, 1.02)];
+        const a = [V(x, 3.95, 2.02), V(x, 3.55, 1.83), V(x, 3.12, 1.45), V(x, 3, 1.02)];
         const b = [V(x, 3, -1.02), V(x, 2.95, -1.5), V(x * 0.7, 2.2, -1.95), V(x * 0.2, 1.4, -2), V(0, 0.9, -2)];
-        add(parts.intake, pipe(a, 0.2), m); add(parts.exhaust, pipe(b, 0.19), n);
-        flows.push({ i, at: 360, curve: new THREE.CatmullRomCurve3([...a, V(x, 2.93, 0.5), V(x, 2.5, 0.2)]) });
+        add(parts.intake, pipe(a, 0.2), m); add(parts.exhaust, stain(pipe(b, 0.19), 0, 0.68), n);
+        const g = new THREE.Group(); g.position.copy(a[0]);
+        g.quaternion.setFromUnitVectors(V(0, 1, 0), a[0].clone().sub(a[1]).normalize());
+        add(g, horn, m); add(g, rim, lip, 0, 0.42); add(g, collar, lip, 0, -0.06);
+        parts.intake.add(g);
+        flows.push({ i, at: 360, curve: new THREE.CatmullRomCurve3([V(x, 4.75, 2.4), ...a, V(x, 2.93, 0.5), V(x, 2.5, 0.2)]) });
         flows.push({ i, at: 180, curve: new THREE.CatmullRomCurve3([V(x, 2.5, -0.2), V(x, 2.93, -0.5), ...b]) });
       });
-      anchor("intake", 0.4, 3.75, 2.6); anchor("exhaust", -0.6, 2, -2);
+      anchor("intake", CYL[2], 3.6, 2.05); anchor("exhaust", -0.6, 2, -2);
     }
     const DOTS = 7;
     const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial(), flows.length * DOTS);
@@ -382,7 +451,9 @@
       }
       for (const m of edges) m.color.set(edgeColor);
     }
-    return { root, parts, pose, look, isGlass: (m) => glass.includes(m) && !m.depthWrite };
+    // Repaint the words when the page's own font is ready.
+    const ready = document.fonts ? document.fonts.load("700 112px Fredoka").then(() => signs.forEach((d) => d()), () => {}) : Promise.resolve();
+    return { ready, root, parts, pose, look, isGlass: (m) => glass.includes(m) && !m.depthWrite };
   }
 
   window.EngineModel = { build, local, step, lift, pinHeight, CYL, FIRE };

@@ -22,6 +22,7 @@
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, 0.1, 120);
   const engine = M.build(THREE);
   scene.add(engine.root);
+  engine.ready.then(() => { dirty = true; });
   if (renderer) {
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     // A tiny bright room for the metal to reflect.
