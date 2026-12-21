@@ -1,10 +1,10 @@
 // =========================================================================
-// Navo Bot — the brain: decides what to say
+// Navo — the brain: decides what to say
 // =========================================================================
 // 1. If the AI agent is connected (workerUrl in ai-agent/js/config.js), the
 //    question goes to Claude through your Cloudflare Worker. Your API key
 //    stays in the Worker, never in this page.
-// 2. If not (or if it fails), Navo Bot answers with built-in skills:
+// 2. If not (or if it fails), Navo answers with built-in skills:
 //    greetings, jokes, time and date, math, your business answers from
 //    js/config.js, and questions about the book it just read.
 //
@@ -134,7 +134,7 @@
       return { reply: "Hello there! 👋 Lovely to meet you. What would you like to talk about?", action: "wave" };
     }
     if (/(your name|who are you|what are you)/.test(lower)) {
-      return { reply: `I'm Navo Bot, the friendly isometric robot from ${name}! 🤖 I can talk, listen, read books aloud and answer questions.`, action: "wave" };
+      return { reply: `I'm Navo, the hovering, book-loving robot from ${name}! 🤖 I can talk, listen, read books aloud and answer questions.`, action: "wave" };
     }
     if (/(how are you|how's it going|how do you feel)/.test(lower)) {
       return { reply: "I'm feeling great, thanks for asking! My batteries are full and I'm ready to help. 😊" };

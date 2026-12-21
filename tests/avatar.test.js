@@ -1,4 +1,4 @@
-// Checks Navo Bot (avatar/) in a real hidden browser: the scene draws,
+// Checks Navo (avatar/) in a real hidden browser: the scene draws,
 // it answers questions, reacts, and reads a story aloud.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert");
@@ -77,5 +77,25 @@ test("reads a story aloud and answers questions about it", async () => {
   await page.click("#ask-form button[type=submit]");
   await page.waitForSelector(".msg.bot >> nth=1");
   assert.match(await page.locator(".msg.bot").nth(1).textContent(), /bulb/);
+  await page.close();
+});
+
+test("records what Navo reads and downloads it as a video", async () => {
+  const page = await browser.newPage({ acceptDownloads: true });
+  await page.goto(url);
+  await page.evaluate(() => {
+    document.getElementById("mute").checked = true;
+    document.getElementById("rec-sound").checked = false; // no tab-sharing prompt in tests
+  });
+  await page.click("[data-tab=read]");
+  await page.fill("#book", "Navo loves books. It reads them aloud!");
+  const download = page.waitForEvent("download", { timeout: 30000 });
+  await page.click("#read-rec");
+  await page.waitForSelector("#rec.on");
+  const file = await download;
+  assert.match(file.suggestedFilename(), /^navo-.*\.(mp4|webm)$/);
+  const size = fs.statSync(await file.path()).size;
+  assert.ok(size > 10000, `video should not be empty (got ${size} bytes)`);
+  await page.waitForSelector(".msg a.download", { state: "attached" });
   await page.close();
 });

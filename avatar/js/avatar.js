@@ -1,8 +1,8 @@
 // =========================================================================
-// Navo Bot — the page: speaking, listening, reading and reacting
+// Navo — the page: speaking, listening, reading and reacting
 // =========================================================================
 // Speaking and listening use the browser's built-in Web Speech API, so they
-// are free and need no account. If a browser can't speak, Navo Bot still
+// are free and need no account. If a browser can't speak, Navo still
 // moves its mouth and shows the words in a speech bubble.
 
 (function () {
@@ -44,7 +44,7 @@
   function setStatus(text) { ui.status.textContent = text; }
   $("brain-info").textContent = brain.connected
     ? "🧠 Connected to the Navo AI agent (Claude)."
-    : "🧠 Using built-in answers. To give Navo Bot full AI answers, deploy the AI agent and paste its address into ai-agent/js/config.js (see ai-agent/README.md).";
+    : "🧠 Using built-in answers. To give Navo full AI answers, deploy the AI agent and paste its address into ai-agent/js/config.js (see ai-agent/README.md).";
 
   // ---- Voices -----------------------------------------------------------------
   let voices = [];
@@ -72,7 +72,7 @@
   });
   ui.rate.addEventListener("input", () => { $("rate-val").textContent = (+ui.rate.value).toFixed(1); });
   ui.pitch.addEventListener("input", () => { $("pitch-val").textContent = (+ui.pitch.value).toFixed(1); });
-  $("test-voice").addEventListener("click", () => say("Hello! I'm Navo Bot. This is how I sound.", "happy"));
+  $("test-voice").addEventListener("click", () => say("Hello! I'm Navo. This is how I sound.", "happy"));
 
   // ---- Speaking -----------------------------------------------------------------
   // Removes emoji and symbols that would sound odd when read aloud.
@@ -319,7 +319,8 @@
       readIndex++;
     }
     stopReading(true);
-    say("The end! Did you enjoy it? Ask me anything about it.", "happy");
+    await say("The end! Did you enjoy it? Ask me anything about it.", "happy");
+    if (autoRecord) finishRecording();
   }
 
   function startReading() {
@@ -385,7 +386,87 @@
 
   ui.read.addEventListener("click", startReading);
   ui.pause.addEventListener("click", pauseReading);
-  ui.stop.addEventListener("click", () => { stopReading(false); scene.setMood("neutral"); });
+  ui.stop.addEventListener("click", () => {
+    stopReading(false);
+    scene.setMood("neutral");
+    if (autoRecord) finishRecording();
+  });
+
+  // ---- Video recording --------------------------------------------------------------------
+  const rec = window.Recorder;
+  const recBtn = $("rec");
+  const recTime = $("rec-time");
+  const recSound = $("rec-sound");
+  let autoRecord = false; // true when "Read & save video" started the recording
+
+  if (!rec.supported) {
+    recBtn.disabled = true;
+    $("read-rec").disabled = true;
+    recBtn.title = "This browser can't record video. Try Chrome, Edge, Firefox or Safari 15+.";
+  }
+  if (!rec.canAskForSound) {
+    recSound.checked = false;
+    recSound.disabled = true;
+    $("rec-hint").textContent = "This browser can't record the voice, so videos are silent with subtitles.";
+  }
+  rec.onTick = (secs) => {
+    const m = Math.floor(secs / 60), sec = Math.floor(secs % 60);
+    recTime.textContent = `● REC ${m}:${String(sec).padStart(2, "0")}`;
+  };
+
+  async function beginRecording() {
+    if (rec.recording) return true;
+    recBtn.disabled = true;
+    const result = await rec.start({ sound: recSound.checked });
+    recBtn.disabled = false;
+    if (!result) return false;
+    recBtn.classList.add("on");
+    recBtn.textContent = "⏹ Stop & download";
+    recTime.hidden = false;
+    if (recSound.checked && !result.withSound) {
+      addLog("bot", "🎬 Recording without sound (the tab audio wasn't shared). The video will have subtitles.");
+    }
+    return true;
+  }
+
+  async function finishRecording() {
+    autoRecord = false;
+    recBtn.classList.remove("on");
+    recBtn.textContent = "🎬 Record video";
+    recTime.hidden = true;
+    const file = await rec.stop();
+    if (!file) return;
+    const div = document.createElement("div");
+    div.className = "msg bot";
+    div.textContent = "🎬 Your video is ready! It should download by itself. If not, use the button.";
+    const video = document.createElement("video");
+    video.src = file.url;
+    video.controls = true;
+    video.playsInline = true;
+    const a = document.createElement("a");
+    a.className = "download";
+    a.href = file.url;
+    a.download = file.name;
+    a.textContent = `⬇ Download ${file.name}`;
+    div.append(video, a);
+    ui.log.appendChild(div);
+    ui.log.scrollTop = ui.log.scrollHeight;
+  }
+
+  recBtn.addEventListener("click", async () => {
+    if (rec.recording) return finishRecording();
+    if (await beginRecording()) say("Recording! Ask me something or let me read to you.", "happy");
+  });
+
+  $("read-rec").addEventListener("click", async () => {
+    if (!ui.book.value.trim()) {
+      say("Please give me something to read first! Paste some text or pick a sample story.", "thinking");
+      return;
+    }
+    if (!(await beginRecording())) return;
+    autoRecord = true;
+    startReading();
+  });
 
   // ---- Tabs -------------------------------------------------------------------------------
   document.querySelectorAll(".tab").forEach((tab) => {
@@ -424,5 +505,5 @@
   window.addEventListener("beforeunload", () => synth && synth.cancel());
 
   // For automated tests.
-  window.NavoBot = { ask, say, startReading, stopReading, get reading() { return reading; } };
+  window.NavoBot = { beginRecording, finishRecording, ask, say, startReading, stopReading, get reading() { return reading; } };
 })();
