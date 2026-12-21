@@ -7,7 +7,7 @@
   const LOOKS = { front: { yaw: -Math.PI / 2, pitch: 0.12 }, side: { yaw: 0, pitch: 0.08 }, top: { yaw: -0.3, pitch: 1.45 } };
 
   // Everything the page remembers. "want" values are where things are gliding to.
-  const s = { deg: 40, playing: !calm, chosen: "piston", names: true, spin: false,
+  const s = { deg: 40, playing: !calm, chosen: "piston", names: true, spin: false, bright: false,
     yaw: HOME.yaw, pitch: HOME.pitch, zoom: 1, apart: 0, clear: 0.85,
     want: { yaw: HOME.yaw, pitch: HOME.pitch, zoom: 1, apart: 0, clear: 0.85 } };
   let dirty = true;
@@ -27,17 +27,23 @@
     renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     // A tiny bright room for the metal to reflect.
     const room = new THREE.Scene();
-    room.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: "#8f929a", side: THREE.BackSide })));
-    for (const [x, y, z, w, h, d] of [[0, 9, 0, 12, 0.2, 8], [-9, 3, 4, 0.2, 8, 5], [5, 4, 9, 8, 5, 0.2]]) {
-      const lamp = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 5, 4.7) }));
+    room.add(new THREE.Mesh(new THREE.BoxGeometry(20, 20, 20), new THREE.MeshBasicMaterial({ color: "#4c4e52", side: THREE.BackSide })));
+    for (const [x, y, z, w, h, d] of [[0, 9, 0, 12, 0.2, 5], [-9, 3, 4, 0.2, 8, 3], [5, 4, 9, 7, 3, 0.2], [-4, 5, -9, 6, 4, 0.2], [9, 1, -2, 0.2, 5, 4], [0, -9, 0, 14, 0.2, 14]]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.98, 0.94).multiplyScalar(y < -5 ? 0.35 : 7) }));
       lamp.position.set(x, y, z); room.add(lamp);
     }
     const gen = new THREE.PMREMGenerator(renderer);
     scene.environment = gen.fromScene(room, 0.04).texture;
     gen.dispose();
-    const sun = new THREE.DirectionalLight("#fff", 1.6);
-    sun.position.set(-4, 9, 7); scene.add(sun);
-    $("notice").textContent = "";
+    const sun = new THREE.DirectionalLight("#fff6e8", 2.4);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    // Real shadows on laptops; phones skip them to stay smooth.
+    if (!matchMedia("(pointer: coarse)").matches) {
+      renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = 0.03; sun.shadow.bias = -0.0005;
+      Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 10, bottom: -9, near: 1, far: 40 });
+    }
+    sun.position.set(-7, 14, 11); scene.add(sun);
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); $("notice").textContent = "The 3D picture stopped. Reload the page to bring it back."; });
     canvas.addEventListener("webglcontextrestored", () => { $("notice").textContent = ""; dirty = true; });
   }
@@ -45,7 +51,7 @@
   {
     const c = document.createElement("canvas"); c.width = c.height = 128;
     const g = c.getContext("2d"), r = g.createRadialGradient(64, 64, 8, 64, 64, 64);
-    r.addColorStop(0, "rgba(40,25,0,.5)"); r.addColorStop(1, "rgba(40,25,0,0)");
+    r.addColorStop(0, "rgba(20,22,28,.6)"); r.addColorStop(1, "rgba(20,22,28,0)");
     g.fillStyle = r; g.fillRect(0, 0, 128, 128);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(11, 7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.renderOrder = -1; m.raycast = () => {};
@@ -68,6 +74,8 @@
     W = stage.clientWidth; H = stage.clientHeight;
     if (renderer) renderer.setSize(W, H, false);
     camera.aspect = W / Math.max(1, H);
+    // Slimmer labels when the screen is short.
+    $("labels").classList.toggle("slim", (H - 124) / 9 < 40);
     for (const l of labels) { l.w = l.b.offsetWidth; l.h = l.b.offsetHeight; }
     dirty = true;
   }
@@ -89,7 +97,7 @@
     const half = order.length / 2, top = 58, bottom = H - 66;
     [order.slice(0, half), order.slice(half)].forEach((col, right) => {
       col.sort((a, b) => a.ay + (a.y ?? a.ay) - b.ay - (b.y ?? b.ay));
-      const gap = Math.min(col[0].h + 6, (bottom - top) / col.length);
+      const gap = Math.min(42, (bottom - top) / col.length);
       let y = top + gap / 2;
       for (const l of col) { l.ty = Math.max(y, l.ay); y = l.ty + gap; }
       y = bottom - gap / 2;
@@ -115,7 +123,7 @@
     $("part-name").textContent = p.name; $("part-what").textContent = p.what; $("part-like").textContent = p.like;
     for (const l of labels) { const on = l.id === id; l.b.classList.toggle("on", on); l.g.setAttribute("class", on ? "on" : ""); l.b.setAttribute("aria-pressed", on); }
     // Inside parts can't be seen through a solid engine, so open it up.
-    const inside = !["block", "head", "cover", "pan", "intake", "exhaust", "belt", "flywheel"].includes(id);
+    const inside = !["block", "head", "cover", "pan", "intake", "exhaust", "belt", "flywheel", "alternator", "fuel"].includes(id);
     if (inside && s.want.clear < 0.4 && s.want.apart < 0.4) s.want.clear = 0.85;
     $("panel").scrollTop = 0;
     if ("speechSynthesis" in window) speechSynthesis.cancel();
@@ -157,7 +165,7 @@
   const press = (id, on) => $(id).setAttribute("aria-pressed", on);
   function sync() {
     press("play", s.playing); $("play").textContent = s.playing ? "Running" : "Stopped";
-    press("glass", s.want.clear > 0.4); press("burst", s.want.apart > 0.4); press("names", s.names); press("spin", s.spin);
+    press("glass", s.want.clear > 0.4); press("burst", s.want.apart > 0.4); press("names", s.names); press("spin", s.spin); press("bright", s.bright);
     $("clear").value = Math.round(s.want.clear * 100); $("apart").value = Math.round(s.want.apart * 100);
     $("clear-out").textContent = $("clear").value + "%"; $("apart-out").textContent = $("apart").value + "%";
     $("speed-out").textContent = $("speed").value + " turns a minute";
@@ -168,6 +176,7 @@
   act("burst", () => { s.want.apart = s.want.apart > 0.4 ? 0 : 1; s.want.zoom = 1; });
   act("names", () => { s.names = !s.names; });
   act("spin", () => { s.spin = !s.spin; });
+  act("bright", () => { s.bright = !s.bright; });
   act("turn-left", () => { s.want.yaw -= Math.PI / 6; });
   act("turn-right", () => { s.want.yaw += Math.PI / 6; });
   act("zoom-in", () => zoom(1.25));
@@ -249,7 +258,7 @@
   function aim() {
     // Stand far enough back that the whole engine fits between the labels.
     const a = s.apart, half = Math.tan(camera.fov * Math.PI / 360), side = Math.abs(Math.cos(s.yaw)), end = Math.abs(Math.sin(s.yaw));
-    const wide = (3.7 + 1.5 * a) * side + (2.7 + 1.7 * a) * end;
+    const wide = (3.9 + 2 * a) * side + (2.7 + 1.7 * a) * end;
     const tall = 3 + 3.8 * a + 1.6 * Math.sin(Math.abs(s.pitch)) * (1 - a * 0.3);
     const useH = Math.max(0.5, 1 - 110 / H);
     const useW = s.names ? 1 - (W > 700 ? 230 : 96) / W : 0.95;
@@ -260,7 +269,7 @@
     scene.userData.shadow.position.y = -1.4 - 1.25 * a;
     scene.userData.shadow.visible = s.pitch > 0;
   }
-  let last = 0;
+  let last = 0, shown = false;
   function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
@@ -277,9 +286,9 @@
     $("crank-out").textContent = `Turn ${s.deg < 360 ? 1 : 2} of 2`;
     aim();
     engine.pose(s.deg, s.apart);
-    engine.look(s.clear, s.chosen, edge);
+    engine.look(s.clear, s.chosen, edge, s.bright);
     engine.root.updateMatrixWorld();
-    if (renderer) { renderer.render(scene, camera); if (placeLabels()) dirty = true; }
+    if (renderer) { renderer.render(scene, camera); if (!shown) { shown = true; $("notice").textContent = ""; } if (placeLabels()) dirty = true; }
     showSteps();
   }
 

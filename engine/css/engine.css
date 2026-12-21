@@ -3,27 +3,29 @@
 :root {
   color-scheme: light dark;
   --stage: light-dark(#ffcf33, #3b2f08);
+  --floor: light-dark(#f3f2ee, #44464c);
+  --floor-edge: light-dark(#bdbdb9, #15161a);
   --panel: light-dark(#fff, #1b1810);
   --ink: light-dark(#1c2130, #fdf3d3);
   --soft: light-dark(#4d5364, #cfc4a0);
   --line: light-dark(#e4e1d6, #453c22);
   --button: light-dark(#fff, #1b1810);
   --hot: #d5301c;
-  --edge: light-dark(#1c2130, #ffe9a6);
+  --edge: light-dark(#1c2130, #f3ecd6);
 }
 :root[data-theme=light] { color-scheme: light; }
 :root[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
 html, body { height: 100%; }
 body { margin: 0; display: flex; flex-direction: column; background: var(--stage); color: var(--ink); font: 400 17px/1.5 Fredoka, "Trebuchet MS", system-ui, sans-serif; overflow: hidden; }
-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 20px; padding: 10px 20px 6px; }
+header { background: var(--stage); display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 20px; padding: 10px 20px 6px; }
 h1 { margin: 0; font-size: clamp(25px, 3.4vw, 40px); line-height: 1.05; font-weight: 600; }
 h2 { margin: 0 0 6px; font-size: 23px; line-height: 1.15; font-weight: 600; }
 p { margin: 0 0 12px; }
 .back { color: inherit; order: 2; margin-left: auto; font-size: 15px; padding-block: 8px; }
 
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 390px; }
-.stage { position: relative; overflow: hidden; }
+.stage { position: relative; overflow: hidden; background: radial-gradient(circle at 50% 42%, var(--floor) 25%, var(--floor-edge) 100%); }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; outline-offset: -4px; }
 canvas:active { cursor: grabbing; }
 #lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -42,6 +44,7 @@ button svg { width: 22px; height: 22px; display: block; fill: none; stroke: curr
 
 #labels button { position: absolute; left: 0; top: 0; min-height: 36px; padding: 5px 12px; border-width: 1.5px; border-radius: 18px; font-size: 15px; white-space: nowrap; }
 #labels button.on { background: var(--hot); border-color: var(--hot); color: #fff; }
+#labels.slim button { min-height: 0; padding: 2px 8px; font-size: 13px; line-height: 1.15; }
 .nav, .tools { position: absolute; display: flex; gap: 6px; left: 0; right: 0; justify-content: center; padding-inline: 10px; pointer-events: none; }
 .nav { top: 6px; }
 .nav button { min-width: 44px; padding: 8px 9px; }

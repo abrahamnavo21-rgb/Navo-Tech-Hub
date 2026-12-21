@@ -46,9 +46,9 @@ test("every label opens its own explanation", async () => {
   const { page, errors } = await open();
   const names = new Set();
   const labels = page.locator("#labels button");
-  assert.strictEqual(await labels.count(), 14);
-  for (let i = 0; i < 14; i++) { await labels.nth(i).click(); names.add(await page.textContent("#part-name")); }
-  assert.strictEqual(names.size, 14);
+  assert.strictEqual(await labels.count(), 17);
+  for (let i = 0; i < 17; i++) { await labels.nth(i).click(); names.add(await page.textContent("#part-name")); }
+  assert.strictEqual(names.size, 17);
   assert.deepStrictEqual(errors, []);
   await page.close();
 });

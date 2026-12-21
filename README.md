@@ -23,7 +23,7 @@ JavaScript, ready to host for free on GitHub Pages.
   stories are built in; edit the tour in `avatar/js/tour.js`
 - **Inside a car engine** (`engine/`): an interactive 3D engine for children.
   Spin it, see through it, pull it apart, and tap any part for a simple
-  explanation. Works on phones and laptops. Edit the words in
+  explanation. Realistic metal, or bright colours for learning. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon

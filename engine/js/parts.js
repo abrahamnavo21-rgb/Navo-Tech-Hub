@@ -20,7 +20,7 @@ window.ENGINE_PARTS = [
     what: "The lid on top of the cylinders. It seals the hot gas in, and has little tunnels that let air in and smoke out.",
     like: "Think of the lid on a cooking pot, but with doors in it." },
   { id: "valve", short: "Valves", name: "Valves",
-    what: "Little metal doors. The blue ones let fresh air and fuel in. The orange ones let the burnt gas out. Springs snap them shut again.",
+    what: "Little metal doors. Half of them let fresh air and fuel in. The other half let the burnt gas out. Springs snap them shut again.",
     like: "Think of doors that open only when it is their turn." },
   { id: "cam", short: "Camshafts", name: "Camshafts",
     what: "Two spinning bars with egg-shaped bumps. Each bump pushes a valve open at just the right moment.",
@@ -31,19 +31,30 @@ window.ENGINE_PARTS = [
   { id: "plug", short: "Spark plugs", name: "Spark plugs",
     what: "Each one makes a tiny flash of electricity. The flash lights the squeezed air and fuel, and bang! The black caps with numbers on bring the electricity.",
     like: "Think of a very small bolt of lightning." },
-  { id: "intake", short: "Air in", name: "Air trumpets",
-    what: "Four trumpets that gulp in fresh air, one for each cylinder. The wide mouth helps air slide in smoothly. Fire needs air, so no air means no bang.",
+  { id: "intake", short: "Air in", name: "Intake manifold",
+    what: "A big metal air box with four curved pipes, one for each cylinder. Pressing the accelerator opens a round flap at the end, so more air rushes in and the engine works harder.",
     like: "Think of the engine breathing in." },
   { id: "exhaust", short: "Smoke out", name: "Exhaust manifold",
     what: "Pipes that collect the burnt gas and send it towards the tailpipe at the back of the car. They get so hot that the metal changes colour!",
     like: "Think of the engine breathing out." },
   { id: "cover", short: "Top cover", name: "Valve cover",
-    what: "A lid with two tunnels, one over each camshaft. It keeps oil in and dirt out. The white cap is where new oil goes in.",
+    what: "A lid with two tunnels, one over each camshaft. It keeps oil in and dirt out. The yellow cap is where new oil goes in.",
     like: "Think of the lid on a lunchbox." },
   { id: "pan", short: "Oil pan", name: "Oil pan",
     what: "A tray at the bottom that holds the oil. Oil makes the moving parts slippery, so they don't scrape or get too hot. The orange can cleans it, and the yellow loop is a stick for checking how much is left.",
     like: "Think of water on a slide. It helps you glide." }
 ];
+
+window.ENGINE_PARTS.splice(11, 0,
+  { id: "fuel", short: "Fuel", name: "Fuel injectors",
+    what: "Four tiny spray nozzles, fed by one long pipe. Each one squirts a fine mist of petrol into the air on its way to the cylinder.",
+    like: "Think of a spray bottle with a very quick trigger." },
+  { id: "water", short: "Water", name: "Cooling water and pump",
+    what: "Burning fuel makes the cylinders very hot. The pump on the front pushes water through hollow spaces around them to carry the heat away.",
+    like: "Think of cooling your hands under a tap." },
+  { id: "alternator", short: "Alternator", name: "Alternator",
+    what: "A machine that makes electricity when the outside belt spins it. It powers the lights and radio, and keeps the battery charged.",
+    like: "Think of a bike light that glows when you pedal." });
 
 // The four steps, in order.
 window.ENGINE_STEPS = [
