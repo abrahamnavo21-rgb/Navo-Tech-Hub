@@ -108,7 +108,9 @@
     let best = null, bestScore = 0;
     for (const sent of s) {
       const sw = new Set(words(sent));
-      const score = qWords.filter((w) => sw.has(w) || [...sw].some((x) => x.startsWith(w) || w.startsWith(x))).length;
+      const stem = (w) => w.replace(/'s$/, "").slice(0, 4);
+      // an exact word counts 1, a similar word (built / build) counts 0.6
+      const score = qWords.reduce((sum, w) => sum + (sw.has(w) ? 1 : [...sw].some((x) => stem(x) === stem(w)) ? 0.6 : 0), 0);
       if (score > bestScore) { best = sent; bestScore = score; }
     }
     return bestScore > 0 ? `From what I read: “${best}”` : null;

@@ -23,7 +23,13 @@
       </svg>
       <div id="speech" class="speech" aria-live="polite" hidden></div>
       <div class="reactions" id="reactions" aria-hidden="true"></div>
+      <div id="tour-card" class="tour-card" hidden>
+        <span class="tour-chapter"></span>
+        <span class="tour-asked" hidden></span>
+      </div>
       <div class="rec-bar">
+        <button id="tour" class="btn rec-btn tour-btn" type="button">▶ Watch the tour</button>
+        <button id="tour-rec" class="btn rec-btn" type="button">🎬 Save tour as video</button>
         <button id="rec" class="btn rec-btn" type="button">🎬 Record video</button>
         <span id="rec-time" class="rec-time" hidden>● REC 0:00</span>
       </div>
@@ -47,8 +53,36 @@
           <button class="chip">What can you do?</button>
           <button class="chip">Tell me a joke</button>
           <button class="chip">What services do you offer?</button>
-          <button class="chip">What is 12 * 7 + 3?</button>
+          <button class="chip">What is (18 + 6) * 4?</button>
         </div>
+        <details class="examples">
+          <summary>More examples of everything Navo can do</summary>
+          <div class="chips" id="example-chips">
+            <span class="chip-label">👋 Chat</span>
+            <button class="chip">Who are you?</button>
+            <button class="chip">How are you today?</button>
+            <button class="chip">Thanks, Navo!</button>
+            <button class="chip">Goodbye!</button>
+            <span class="chip-label">💼 Navo Tech Hub</span>
+            <button class="chip">How much does a website cost?</button>
+            <button class="chip">How do I get started?</button>
+            <button class="chip">Do you offer AI training?</button>
+            <span class="chip-label">🧮 Maths</span>
+            <button class="chip">What is 2^10?</button>
+            <button class="chip">What is 1250 / 4 - 12.5?</button>
+            <button class="chip">What is (3.5 + 1.5) * 9?</button>
+            <span class="chip-label">🕒 Time &amp; fun</span>
+            <button class="chip">What time is it?</button>
+            <button class="chip">What is the date today?</button>
+            <button class="chip">Make me laugh</button>
+            <span class="chip-label">📚 After reading a story</span>
+            <button class="chip">What is the story about?</button>
+            <button class="chip">How does it end?</button>
+            <button class="chip">How long is it?</button>
+            <button class="chip">How big was the spring in the robin's wing?</button>
+            <button class="chip">Why is the sky blue?</button>
+          </div>
+        </details>
         <form id="ask-form" class="ask">
           <button type="button" id="mic" class="icon-btn" title="Speak your question" aria-label="Speak your question">🎤</button>
           <input id="question" type="text" autocomplete="off" placeholder="Ask Navo a question…" aria-label="Your question" maxlength="1000">
@@ -58,7 +92,7 @@
 
       <!-- READ -->
       <div class="tab-body" id="tab-read" hidden>
-        <p class="hint">Paste text, open a <code>.txt</code> file, or pick a sample. Navo reads it aloud and highlights each sentence.</p>
+        <p class="hint">Paste text, open a <code>.txt</code> file, or pick one of five original stories. Navo reads it aloud and highlights each sentence.</p>
         <div class="row">
           <label class="btn ghost file">📂 Open .txt file
             <input id="file" type="file" accept=".txt,.md,text/plain">
@@ -103,6 +137,7 @@
   <script src="../ai-agent/js/config.js"></script>
   <script src="js/scene.js"></script>
   <script src="js/recorder.js"></script>
+  <script src="js/tour.js"></script>
   <script src="js/brain.js"></script>
   <script src="js/avatar.js"></script>
 </body>

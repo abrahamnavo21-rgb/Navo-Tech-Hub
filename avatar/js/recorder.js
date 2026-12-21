@@ -20,10 +20,11 @@
 
 (function () {
   const W = 1280, H = 720, FPS = 30;
-  const MAX_SECONDS = 300;
+  const MAX_SECONDS = 600; // 10 minutes
   const svg = window.Scene.svg;
   const bubble = document.getElementById("speech");
   const reactions = document.getElementById("reactions");
+  const tourCard = document.getElementById("tour-card");
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -141,6 +142,34 @@
     ctx.font = "15px system-ui, sans-serif";
     ctx.fillStyle = "#a3aed0";
     ctx.fillText("Navo · isometric AI", 90, 64);
+
+    // tour: chapter title (top right) and the example question (top centre)
+    if (tourCard && !tourCard.hidden) {
+      const chapter = tourCard.querySelector(".tour-chapter").textContent;
+      if (chapter) {
+        ctx.font = "700 22px system-ui, sans-serif";
+        const w = ctx.measureText(chapter).width + 36;
+        ctx.fillStyle = "rgba(91, 140, 255, 0.92)";
+        roundRect(W - 28 - w, 28, w, 44, 22);
+        ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(chapter, W - 28 - w / 2, 51);
+      }
+      const asked = tourCard.querySelector(".tour-asked");
+      if (!asked.hidden && asked.textContent) {
+        ctx.font = "600 26px system-ui, sans-serif";
+        const w = Math.min(W - 400, ctx.measureText(asked.textContent).width + 44);
+        ctx.fillStyle = "#22d3ee";
+        roundRect((W - w) / 2, 96, w, 50, 16);
+        ctx.fill();
+        ctx.fillStyle = "#06222a";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(asked.textContent, W / 2, 121, w - 30);
+      }
+    }
 
     // subtitles: whatever Navo is saying right now
     const said = !bubble.hidden && bubble.textContent.trim();

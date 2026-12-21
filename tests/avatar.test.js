@@ -99,3 +99,27 @@ test("records what Navo reads and downloads it as a video", async () => {
   await page.waitForSelector(".msg a.download", { state: "attached" });
   await page.close();
 });
+
+test("the guided tour plays every kind of step", async () => {
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.evaluate(() => {
+    document.getElementById("mute").checked = true;
+    // A short version of the tour, one step of each kind.
+    window.Tour.steps.splice(0, window.Tour.steps.length,
+      { chapter: "Test chapter" },
+      { wave: true, say: "Hello!", mood: "happy" },
+      { ask: "What is 6 * 7?" },
+      { read: "Sefa built a tiny spring. The robin sang." },
+      { ask: "How big was the spring?" });
+  });
+  await page.click("#tour");
+  await page.waitForSelector("#tour-card:not([hidden])");
+  assert.strictEqual(await page.textContent(".tour-chapter"), "Test chapter");
+  await page.waitForSelector("#tour-card", { state: "hidden", timeout: 90000 });
+  const answers = await page.locator(".msg.bot").allTextContents();
+  assert.ok(answers.some((a) => /= 42/.test(a)), "answered the maths question");
+  assert.ok(answers.some((a) => /tiny spring/.test(a)), "answered about the text it read");
+  assert.strictEqual(await page.textContent("#tour"), "▶ Watch the tour");
+  await page.close();
+});

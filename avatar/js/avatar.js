@@ -20,23 +20,63 @@
     voice: $("voice"), rate: $("rate"), pitch: $("pitch"), mute: $("mute"),
   };
 
+  // Five original stories written for Navo. Add your own: "Title": "Text",
   const SAMPLES = {
     "The Lighthouse Robot":
-      "On a rocky island far out at sea, there lived a small robot named Pip. Every night, Pip climbed the spiral stairs of the old lighthouse and polished the great lamp until it shone. " +
-      "One stormy evening, the lamp flickered and went dark. Pip could hear a fishing boat calling through the wind, lost in the waves. " +
-      "Pip had no spare bulb, so it opened the little door on its chest and turned its own heart light as bright as it could go. " +
-      "The beam swept across the water, and the boat followed it safely into the harbour. " +
-      "In the morning, the fishermen brought Pip a brand new bulb and a bright red scarf. From that day on, the island had two lights: the lighthouse, and the little robot who kept it shining.",
+      "On a rocky island far out at sea, there lived a small robot named Pip. Pip was not built for adventure. It was built to polish brass, sweep stairs and wind the old clock in the lighthouse kitchen. " +
+      "Every night, Pip climbed all one hundred and twelve spiral steps to the top of the tower and polished the great lamp until it shone like a second moon. " +
+      "The keeper, an old woman called Auntie Grace, would sit by the window with her tea and say, a light is only a light, Pip, until somebody needs it. Then it is a promise. " +
+      "One stormy evening, the wind howled so hard that the windows rattled in their frames. Just as the first boats were heading home, the great lamp flickered, buzzed, and went dark. " +
+      "Pip searched every drawer and cupboard, but there was no spare bulb anywhere. Out in the black water, it could hear a fishing boat calling, lost in the waves. " +
+      "Pip thought about what Auntie Grace had said. Then it opened the little door on its chest, where its heart light glowed a soft blue, and turned it up as bright as it could possibly go. " +
+      "It climbed onto the lamp stand and began to turn slowly, around and around, so that its beam swept across the sea. " +
+      "Its battery grew hot. Its joints began to ache. But Pip kept turning, all through the storm, until at last the fishing boat bumped safely against the harbour wall. " +
+      "In the morning, the fishermen climbed the hill with a brand new bulb and a bright red scarf they had knitted on the boat. " +
+      "From that day on, the island had two lights: the great lamp at the top of the tower, and the little robot who kept the promise.",
+
     "Why the Sky Is Blue":
-      "Sunlight looks white, but it is really a mix of every colour of the rainbow. When sunlight enters the air, it bumps into tiny gas molecules. " +
-      "Blue light travels in short, quick waves, so it gets bounced around the sky much more than red or yellow light. " +
-      "That scattered blue light reaches our eyes from every direction, so the whole sky looks blue. " +
-      "At sunset, the light has to travel through much more air. Most of the blue is scattered away before it reaches us, which leaves the warm oranges and reds that make evenings so beautiful.",
+      "Sunlight looks white, but it is really a mix of every colour of the rainbow, all travelling together. You can see this for yourself when sunlight passes through a glass of water and splits into a rainbow on the table. " +
+      "Each colour of light travels as a wave. Red light has long, lazy waves. Blue and violet light have short, quick waves. " +
+      "When sunlight enters our air, it bumps into tiny gas molecules, much smaller than a speck of dust. These molecules are just the right size to bounce short waves around, but they let long waves slip past. " +
+      "So blue light gets scattered in every direction, all across the sky. Wherever you look, some of that scattered blue light is heading towards your eyes, and the whole sky looks blue. " +
+      "You might wonder why the sky is not violet, since violet waves are even shorter. Part of the reason is that sunlight has less violet in it, and part is that our eyes are much better at seeing blue. " +
+      "At sunset, everything changes. The sun is low, so its light has to travel sideways through much more air before it reaches you. " +
+      "By the time it arrives, most of the blue has been scattered away. What is left are the long waves: the warm yellows, oranges and reds that paint the evening clouds. " +
+      "So every blue morning and every orange evening is the same sunlight, telling the same story, through a different amount of air.",
+
     "The Seed and the Stone":
-      "A seed fell between two stones at the edge of a busy road. The stones laughed and said, nothing can grow here. " +
-      "The seed did not argue. It waited for the rain, and it drank every drop. Slowly, a thin green shoot pushed its way up towards the sun. " +
-      "Years later, a tall tree stood where the seed had fallen, and its roots had gently split the stones apart. " +
-      "Travellers rested in its shade and never knew that it had started as something so small. Patience, the tree would say if trees could talk, is a kind of strength.",
+      "A seed fell from a passing bird and landed in a crack between two stones at the edge of a busy road. " +
+      "The stones were very old and very proud. Nothing can grow here, said the first stone. The road is too dusty and the carts are too heavy. You might as well give up, said the second. " +
+      "The seed did not argue. Seeds are not good at arguing. Instead, it waited. " +
+      "When the rain came, it drank every drop that trickled into the crack. When the sun came, it turned towards the warmth. Slowly, a thin green shoot pushed its way up into the light. " +
+      "The stones laughed. A cart will crush you by Tuesday, they said. But the carts rolled past, and the little shoot bent, and straightened, and grew. " +
+      "Seasons turned. The shoot became a sapling, and the sapling became a young tree. Its roots wriggled deep into the ground, gently and patiently, until one spring morning there was a loud crack. The two proud stones had split apart. " +
+      "Years later, a tall tree stood beside the road. Travellers rested in its shade, children climbed its branches, and birds built nests where the seed had once been dropped. " +
+      "None of them knew it had started as something so small. But the tree remembered. Patience, it would have said, if trees could talk, is a kind of strength that grows quietly, until one day everyone can see it.",
+
+    "The Clockmaker's Robin":
+      "In a narrow street that smelled of oil and cinnamon, an old clockmaker named Sefa found a robin with a broken wing lying beside her door. " +
+      "She was not a doctor, and she could not mend feathers. But she could mend almost anything that ticked. " +
+      "So she carried the robin inside, set it in a teacup lined with cotton, and began to work. For seven nights, her lamp burned late. " +
+      "She cut a wing of thin brass, lined it with silk, and fitted it with a spring no bigger than a grain of rice. She tested it a hundred times on her workbench, adjusting a screw here and a gear there. " +
+      "The first time the robin flapped its new wing, it went tick, tick, tick, and the bird looked at her in complete surprise. Sefa laughed so hard that she had to sit down. " +
+      "The robin learned to fly again, a little crooked at first, then straight and strong. It could have flown away. Instead, it chose to stay. " +
+      "Every morning, it perched on her windowsill and sang, exactly on the hour, never a second early and never a second late. " +
+      "The neighbours began to set their clocks by it. People came from other towns to hear the robin that kept perfect time. " +
+      "When Sefa grew too old to climb the ladder to her highest shelves, the robin fetched the tiny screws for her, one at a time, in its beak. " +
+      "And when people asked her which was the finest clock she had ever made, Sefa would smile and point to the windowsill.",
+
+    "The Rainy Season Library":
+      "In a small town where the rainy season lasted for months, a girl named Musu loved books more than anything. The trouble was that the town had only six of them, and she had read every one eleven times. " +
+      "When the rains came, the roads turned to red mud, the power often went out, and the evenings grew long and dark. " +
+      "One afternoon, a delivery truck slid to a stop outside the school. Inside were four wooden crates. The first held books. The second held more books. The third held even more books. " +
+      "The fourth crate held something Musu had never seen before: a solar lamp, with a small panel that could drink the sunlight during the day and glow all through the night. " +
+      "But there was a problem. There was no library, only an empty storeroom with a leaking roof. " +
+      "So Musu made a plan. She asked her uncle for spare roofing sheets. She asked the carpenter for planks. She asked her friends for their afternoons. " +
+      "Together, they patched the roof, built shelves, and sorted every book by colour, because nobody could agree on any other way. " +
+      "Every morning, Musu set the solar panel on the window ledge, catching what sun the clouds allowed. Every evening, the little lamp glowed, and children came through the rain with their sandals in their hands. " +
+      "They read about deserts and oceans, about stars and engines, about children in faraway cities who also loved stories. " +
+      "By the end of the rainy season, the library had a name painted over the door, in Musu's best handwriting: The Light That Stays On.",
   };
   Object.keys(SAMPLES).forEach((t) => ui.samples.add(new Option(t, t)));
 
@@ -206,6 +246,7 @@
 
   ui.form.addEventListener("submit", (e) => { e.preventDefault(); ask(ui.q.value); });
   ui.chips.addEventListener("click", (e) => { if (e.target.matches(".chip")) ask(e.target.textContent); });
+  $("example-chips").addEventListener("click", (e) => { if (e.target.matches("button.chip")) ask(e.target.textContent); });
 
   // ---- Listening (microphone) --------------------------------------------------------
   let recognizer = null;
@@ -318,9 +359,23 @@
       if (!finished || token !== speakToken) return;
       readIndex++;
     }
+    if (quietEnd) { stopReading(true); return; } // the tour carries on by itself
     stopReading(true);
     await say("The end! Did you enjoy it? Ask me anything about it.", "happy");
     if (autoRecord) finishRecording();
+  }
+
+  // Reads a text aloud and resolves when it is finished or stopped (used by the tour).
+  let quietEnd = false;
+  let readDone = null;
+  function readAloud(text) {
+    return new Promise((resolve) => {
+      stopReading(false);
+      ui.book.value = text;
+      quietEnd = true;
+      readDone = resolve;
+      startReading();
+    });
   }
 
   function startReading() {
@@ -375,6 +430,12 @@
       ui.pause.textContent = "⏸ Pause";
       ui.speech.hidden = true;
       setStatus("Ready");
+    }
+    if (readDone) {
+      const done = readDone;
+      readDone = null;
+      quietEnd = false;
+      done();
     }
     if (!keepPlace) {
       readIndex = 0;
@@ -468,6 +529,39 @@
     startReading();
   });
 
+  // ---- Guided tour ----------------------------------------------------------------------------
+  const tourBtn = $("tour");
+  const tourRecBtn = $("tour-rec");
+  function tourButtons(running) {
+    tourBtn.textContent = running ? "⏹ Stop tour" : "▶ Watch the tour";
+    tourRecBtn.disabled = running || !rec.supported;
+    recBtn.disabled = (running && !rec.recording) || !rec.supported;
+  }
+  function showTab(name) {
+    const tab = document.querySelector(`.tab[data-tab="${name}"]`);
+    if (tab) tab.click();
+  }
+  tourBtn.addEventListener("click", () => {
+    if (window.Tour.running) { window.Tour.stop(); return; }
+    stopReading(false);
+    showTab("talk");
+    tourButtons(true);
+    window.Tour.play({ onEnd: () => tourButtons(false) });
+  });
+  tourRecBtn.addEventListener("click", async () => {
+    if (window.Tour.running || rec.recording) return;
+    stopReading(false);
+    showTab("talk");
+    if (!(await beginRecording())) return;
+    tourButtons(true);
+    window.Tour.play({
+      onEnd: async () => {
+        tourButtons(false);
+        await finishRecording();
+      },
+    });
+  });
+
   // ---- Tabs -------------------------------------------------------------------------------
   document.querySelectorAll(".tab").forEach((tab) => {
     tab.addEventListener("click", () => {
@@ -485,7 +579,7 @@
   ];
   let pokeIndex = 0;
   $("scene").addEventListener("click", () => {
-    if (reading || busy) return;
+    if (reading || busy || (window.Tour && window.Tour.running)) return;
     const [line, mood] = POKES[pokeIndex++ % POKES.length];
     scene.wave();
     say(line, mood);
@@ -505,5 +599,6 @@
   window.addEventListener("beforeunload", () => synth && synth.cancel());
 
   // For automated tests.
-  window.NavoBot = { beginRecording, finishRecording, ask, say, startReading, stopReading, get reading() { return reading; } };
+  window.NavoBot = { beginRecording, finishRecording, ask, say, startReading, stopReading, readAloud,
+    hush() { stopReading(true); stopSpeaking(); }, get reading() { return reading; } };
 })();
