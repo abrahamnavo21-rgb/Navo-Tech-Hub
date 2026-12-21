@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside a car engine</title>
+  <meta name="claude:search" content="An interactive 3D model of a four-cylinder car engine for children. Turn it round, make the outside see-through, pull it apart into an exploded view, and tap any part to read what it does. Bright yellow stage, white panels, moving pistons, valves, camshafts and timing belt. Also called an engine simulator, four-stroke explainer or engine cutaway.">
+  <meta name="description" content="A 3D car engine you can spin, see through and pull apart, with simple explanations for children.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/engine.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="../">← Navo Tech Hub</a>
+    <h1>Inside a car engine</h1>
+  </header>
+
+  <main>
+    <section class="stage" id="stage" aria-label="3D engine">
+      <canvas id="view" tabindex="0" role="img" aria-label="3D model of a four-cylinder car engine. Arrow keys turn it, plus and minus zoom, space starts and stops it."></canvas>
+      <svg id="lines" aria-hidden="true"></svg>
+      <div id="labels"></div>
+      <p id="notice" role="status">Building the engine…</p>
+
+      <div class="nav" role="group" aria-label="Turn and zoom">
+        <button id="turn-left" aria-label="Turn left"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-2"/></svg></button>
+        <button id="turn-right" aria-label="Turn right"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5M20 10H10a6 6 0 0 0 0 12h2"/></svg></button>
+        <button id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button id="reset">Reset</button>
+      </div>
+
+      <div class="tools" role="group" aria-label="Engine switches">
+        <button id="play" aria-pressed="true">Running</button>
+        <button id="glass" aria-pressed="true">See inside</button>
+        <button id="burst" aria-pressed="false">Take apart</button>
+        <button id="names" aria-pressed="true">Labels</button>
+      </div>
+    </section>
+
+    <aside id="panel" aria-label="Explanations and controls">
+      <nav class="jump" aria-label="Sections">
+        <button data-jump="s-part">Parts</button>
+        <button data-jump="s-steps">Four steps</button>
+        <button data-jump="s-controls">Controls</button>
+      </nav>
+      <section class="part" id="s-part" aria-live="polite">
+        <h2 id="part-name"></h2>
+        <p id="part-what"></p>
+        <p id="part-like" class="like"></p>
+        <div class="row">
+          <button id="prev">Back</button>
+          <button id="next" class="main">Next part</button>
+          <button id="say" hidden>Read to me</button>
+        </div>
+      </section>
+
+      <section id="s-steps">
+        <h2>The four steps</h2>
+        <p>Every cylinder repeats these four steps. Tap one to freeze cylinder 1 there. Cylinder 1 is the one next to the rubber belt.</p>
+        <ol id="steps"></ol>
+      </section>
+
+      <section class="sliders" id="s-controls">
+        <h2>Try the controls</h2>
+        <label for="speed">Speed <output id="speed-out"></output></label>
+        <input id="speed" type="range" min="5" max="90" value="24">
+        <label for="crank">Turn it by hand <output id="crank-out"></output></label>
+        <input id="crank" type="range" min="0" max="719" value="0">
+        <label for="clear">See-through <output id="clear-out"></output></label>
+        <input id="clear" type="range" min="0" max="100" value="85">
+        <label for="apart">Pull apart <output id="apart-out"></output></label>
+        <input id="apart" type="range" min="0" max="100" value="0">
+        <div class="row" role="group" aria-label="Look from">
+          <button data-look="front">Front</button>
+          <button data-look="side">Side</button>
+          <button data-look="top">Top</button>
+          <button id="spin" aria-pressed="false">Keep spinning</button>
+        </div>
+      </section>
+
+      <p class="small">This is slow motion. Even waiting at a red light, a real engine turns about 13 times every second. The model is simplified: a real engine also has cooling water, an oil pump, fuel injectors and hundreds of bolts.</p>
+    </aside>
+  </main>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/parts.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

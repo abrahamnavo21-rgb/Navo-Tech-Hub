@@ -21,9 +21,13 @@ JavaScript, ready to host for free on GitHub Pages.
   **▶ Watch the tour** shows every feature with an example in about 4 minutes,
   and **🎬 Save tour as video** downloads that tour as a video. Five original
   stories are built in; edit the tour in `avatar/js/tour.js`
+- **Inside a car engine** (`engine/`): an interactive 3D engine for children.
+  Spin it, see through it, pull it apart, and tap any part for a simple
+  explanation. Works on phones and laptops. Edit the words in
+  `engine/js/parts.js`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
-- 14 automated tests (browser tests for the site, unit tests for the AI connector)
+- Automated tests (browser tests for the site, unit tests for the AI connector)
 
 ## Quick start
 | Task | How |
