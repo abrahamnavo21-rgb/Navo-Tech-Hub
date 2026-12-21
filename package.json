@@ -5,7 +5,7 @@
   "description": "Navo Tech Hub business website with an AI chat assistant",
   "scripts": {
     "start": "npx --yes serve -l 8080 .",
-    "test": "node --test tests/site.test.js tests/worker.test.js tests/agent.test.js"
+    "test": "node --test tests/site.test.js tests/worker.test.js tests/agent.test.js tests/avatar.test.js"
   },
   "devDependencies": {
     "playwright": "^1.49.0"
