@@ -1,0 +1,86 @@
+[
+  {"id": "intro", "title": "Inside a car engine", "say": [
+    "Have you ever wondered what makes a car go?",
+    "Under the bonnet there is a machine called an engine.",
+    "It burns tiny drops of fuel, and turns each little bang into movement.",
+    "Let's open it up, and meet all seventeen parts, one by one."]},
+  {"id": "block", "part": "block", "title": "Engine block", "say": [
+    "We start with the engine block. It is the big, strong body of the engine.",
+    "Look down from the top, and you can see four round tunnels. They are called cylinders."],
+    "like": "Think of a house with four rooms. Something important happens in every room.", "tag": "Like a house with four rooms"},
+  {"id": "piston", "part": "piston", "title": "Pistons", "say": [
+    "Inside each cylinder is a piston. It is a metal plug that slides up and down.",
+    "When fuel burns above it, hot gas pushes the piston down, hard."],
+    "like": "It's like your foot, pushing down on a bike pedal.", "tag": "Like your foot on a pedal"},
+  {"id": "rod", "part": "rod", "title": "Connecting rods", "say": [
+    "Under every piston is a strong metal arm, called a connecting rod.",
+    "It carries the push from the piston, down to the next part."],
+    "like": "On your bike, that is your leg. It joins your body to the pedal.", "tag": "Like your leg"},
+  {"id": "crank", "part": "crank", "title": "Crankshaft", "say": [
+    "This bent metal bar is the crankshaft.",
+    "The pistons go up and down, but the crankshaft goes round and round. That spinning is what turns the wheels."],
+    "like": "It's just like bike pedals. Your legs go up and down, and the pedals go round.", "tag": "Like bike pedals going round"},
+  {"id": "flywheel", "part": "flywheel", "title": "Flywheel", "say": [
+    "On the end of the crankshaft is a heavy wheel, called the flywheel.",
+    "Once it is spinning, it wants to keep spinning. That keeps the engine smooth between bangs."],
+    "like": "Think of a playground roundabout. You stop pushing, and it still goes round.", "tag": "Like a playground roundabout"},
+  {"id": "head", "part": "head", "title": "Cylinder head", "say": [
+    "The cylinder head sits on top of the block.",
+    "It closes the cylinders, so the hot gas can't escape. It also has little tunnels for air and smoke."],
+    "like": "It's like the lid on a cooking pot. It keeps the hot steam inside.", "tag": "Like the lid on a pot"},
+  {"id": "valve", "part": "valve", "title": "Valves", "say": [
+    "These are the valves. They are tiny metal doors.",
+    "Some let fresh air in. The others let smoke out. Then springs snap them shut."],
+    "like": "Think of the doors at a shop. One door is only for going in, and the other is only for coming out.", "tag": "Like in and out doors"},
+  {"id": "cam", "part": "cam", "title": "Camshafts", "say": [
+    "But who opens the valves? The camshafts do!",
+    "They are spinning bars with egg-shaped bumps. Each bump pushes a valve open, at just the right moment."],
+    "like": "It works like a music box. Every bump plays its note at exactly the right time.", "tag": "Like a music box"},
+  {"id": "belt", "part": "belt", "title": "Timing belt", "say": [
+    "The timing belt joins the crankshaft, at the bottom, to the camshafts, at the top.",
+    "It has rubber teeth, so it never slips, and every part stays in step."],
+    "like": "It's like the chain on a bike. Turn one wheel, and the other wheel turns too.", "tag": "Like a bike chain"},
+  {"id": "cover", "part": "cover", "title": "Valve cover", "say": [
+    "The valve cover goes over the top.",
+    "It keeps the oil in, and keeps the dirt out."],
+    "like": "It's like the lid on your lunchbox, keeping everything inside clean.", "tag": "Like a lunchbox lid"},
+  {"id": "intake", "part": "intake", "title": "Intake manifold", "say": [
+    "Fire needs air. The intake manifold is a big air box, with one pipe for each cylinder.",
+    "When the driver presses the pedal, a little flap opens, and more air rushes in."],
+    "like": "It's the engine breathing in, just like you do before you blow out candles.", "tag": "Like taking a big breath in"},
+  {"id": "fuel", "part": "fuel", "title": "Fuel injectors", "say": [
+    "Now we need fuel. These four small nozzles are the fuel injectors.",
+    "They squirt petrol into the air as a very fine mist, because mist burns quickly."],
+    "like": "It's like a spray bottle. One squeeze makes a cloud of tiny drops.", "tag": "Like a spray bottle"},
+  {"id": "plug", "part": "plug", "title": "Spark plugs", "say": [
+    "And here is the exciting part. The spark plug!",
+    "It makes a tiny flash of electricity. The flash lights the air and fuel, and, bang!"],
+    "like": "It's like a very, very small bolt of lightning.", "tag": "Like a tiny bolt of lightning"},
+  {"id": "steps", "title": "The four steps", "say": [
+    "Now let's put it all together. Every cylinder repeats four steps.",
+    "Step one. Suck. The piston goes down, and air and fuel rush in.",
+    "Step two. Squeeze. The piston comes up, and squashes them tight.",
+    "Step three. Bang! The spark lights the fuel, and pushes the piston down.",
+    "Step four. Blow. The piston comes up again, and pushes the smoke out.",
+    "Suck, squeeze, bang, blow. The four cylinders take turns, so one of them is always pushing."]},
+  {"id": "exhaust", "part": "exhaust", "title": "Exhaust manifold", "say": [
+    "The smoke leaves through the exhaust manifold.",
+    "These pipes join together, and send the burnt gas to the back of the car. They get so hot, that the metal changes colour."],
+    "like": "This is the engine breathing out, like your breath on a cold day.", "tag": "Like breathing out on a cold day"},
+  {"id": "water", "part": "water", "title": "Cooling water", "say": [
+    "All that burning makes the engine very hot.",
+    "So a pump pushes water around the cylinders. The water carries the heat away."],
+    "like": "It's like holding your hot hands under a cold tap.", "tag": "Like hands under a cold tap"},
+  {"id": "pan", "part": "pan", "title": "Oil pan", "say": [
+    "At the very bottom is the oil pan. It holds the engine's oil.",
+    "Oil makes the metal parts slippery, so they don't scrape and wear out."],
+    "like": "Think of a water slide. The water helps you glide, instead of getting stuck.", "tag": "Like a water slide"},
+  {"id": "alternator", "part": "alternator", "title": "Alternator", "say": [
+    "Our last part is the alternator. A belt spins it, and it makes electricity.",
+    "It powers the lights and the radio, and keeps the battery full."],
+    "like": "It's like a bike light that glows when the wheel turns.", "tag": "Like a bike light"},
+  {"id": "end", "title": "Now you know!", "say": [
+    "So that's an engine. Air and fuel go in. A spark makes a bang. The pistons push, and the crankshaft spins.",
+    "In a real car, this happens many times every single second.",
+    "Next time you ride in a car, listen carefully. You'll know exactly what is happening inside!"]}
+]

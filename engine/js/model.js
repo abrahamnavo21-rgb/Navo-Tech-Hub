@@ -343,7 +343,7 @@
       belt.mesh.frustumCulled = false; belt.mesh.raycast = () => {};
       Object.assign(belt, { pts, len, n, r: 0.31 });
       parts.belt.add(belt.mesh);
-      anchor("belt", -3.2, 2.1, 0.55);
+      anchor("belt", -3.2, 2.1, 0.9);
     }
     const dummy = new THREE.Object3D();
     function moveBelt(deg) {

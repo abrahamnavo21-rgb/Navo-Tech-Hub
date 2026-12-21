@@ -70,6 +70,16 @@ test("tapping the model picks a part, dragging turns it", async () => {
   await page.close();
 });
 
+test("the video page finds its film, and the script covers every part", async () => {
+  const fs = require("node:fs"), dir = path.join(__dirname, "../engine/video");
+  assert.ok(fs.statSync(path.join(dir, "engine-explained.mp4")).size > 1e6);
+  assert.ok(fs.existsSync(path.join(dir, "poster.jpg")));
+  require("../engine/js/parts.js");
+  const said = JSON.parse(fs.readFileSync(path.join(dir, "script.json"), "utf8")).filter((s) => s.part);
+  assert.deepStrictEqual(said.map((s) => s.part).sort(), ENGINE_PARTS.map((p) => p.id).sort());
+  assert.ok(said.every((s) => s.like && s.tag));
+});
+
 test("switches, sliders and steps work", async () => {
   const { page } = await open();
   await page.click("#burst");

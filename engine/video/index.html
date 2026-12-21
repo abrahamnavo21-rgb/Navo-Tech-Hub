@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inside a car engine: the video</title>
+  <meta name="description" content="A five-minute video for children that explains every part of a car engine with everyday examples.">
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/engine.css">
+  <style>
+    body { overflow: auto; background: var(--panel); }
+    .watch { flex: none; display: block; width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 16px 40px; }
+    video { width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; background: #ffcf33; display: block; }
+    .watch p { margin: 18px 0 0; max-width: 65ch; }
+    .watch a { color: inherit; font-weight: 500; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back" href="../">← 3D engine</a>
+    <h1>Inside a car engine: the video</h1>
+  </header>
+  <main class="watch">
+    <video id="film" controls playsinline preload="metadata" poster="poster.jpg" src="engine-explained.mp4">Your browser can't play this video. <a href="engine-explained.mp4">Download it</a> instead.</video>
+    <p>Meet all 17 parts of the engine in about five minutes, each with an everyday example. The words are on the screen too, so you can watch with the sound off.</p>
+    <p><a href="../">Try the 3D engine yourself</a> or <a href="engine-explained.mp4" download>download the video</a>.</p>
+  </main>
+</body>
+</html>

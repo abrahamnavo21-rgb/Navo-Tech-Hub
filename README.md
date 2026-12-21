@@ -24,7 +24,7 @@ JavaScript, ready to host for free on GitHub Pages.
 - **Inside a car engine** (`engine/`): an interactive 3D engine for children.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Realistic metal, or bright colours for learning. Works on phones and laptops. Edit the words in
-  `engine/js/parts.js`
+  `engine/js/parts.js`. A five-minute explainer video is in `engine/video/`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
