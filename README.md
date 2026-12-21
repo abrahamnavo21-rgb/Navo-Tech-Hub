@@ -12,6 +12,9 @@ JavaScript, ready to host for free on GitHub Pages.
   - works instantly with built-in answers (no setup)
   - optional real AI (Claude) through a free Cloudflare Worker that keeps the API key secret
   - automatic fallback to built-in answers if the AI is unavailable
+- **Navo Bot** (`avatar/`): an isometric robot that speaks its answers, listens
+  through the microphone, reads books and text aloud, reacts with expressions,
+  and answers questions (uses the AI agent when connected, built-in answers otherwise)
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - 14 automated tests (browser tests for the site, unit tests for the AI connector)
