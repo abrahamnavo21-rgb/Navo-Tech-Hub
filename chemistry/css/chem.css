@@ -143,6 +143,24 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 .card p { font-size: 14.5px; margin: 0 0 8px; }
 .card .where { color: var(--soft); font-size: 13.5px; margin: 0; }
 
+/* --- Molecules drawn flat ------------------------------------------------- */
+/* Every molecule is drawn to the same scale, so the row only has to line the
+   pictures up: amounts on one line, drawings on the next, names underneath. */
+.react { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 8px; margin-bottom: 12px; }
+.react .op { font-size: 20px; color: var(--soft); line-height: 1; padding-bottom: 30px; }
+.term { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.term .amt { font-size: 14px; font-weight: 600; color: var(--hot); line-height: 1.2; min-height: 1.2em; }
+.term .art { display: flex; align-items: center; justify-content: center; min-height: 62px; padding-inline: 2px; }
+.term .art.big-art { min-height: 120px; }
+.term figcaption { font-size: 12.5px; color: var(--soft); }
+/* A formula we only know the ingredients of, not the shape. */
+.term.loose .art { border: 1px dashed var(--line); border-radius: 9px; padding: 3px 6px; }
+.sketch { display: block; overflow: visible; color: light-dark(#30384a, #c9d3ea); max-width: 100%; height: auto; }
+.sketch text { font-family: Fredoka, system-ui, sans-serif; font-weight: 500; }
+
+.thumb { flex: 0 0 44px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.list button { align-items: center; }
+
 .eq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; background: color-mix(in srgb, var(--blue) 12%, transparent); border-radius: 9px; padding: 7px 10px; margin: 0 0 8px; word-break: break-word; }
 .eq b { font-weight: 700; color: var(--hot); }
 

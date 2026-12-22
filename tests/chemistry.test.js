@@ -230,6 +230,78 @@ test("every reaction in the library really balances", () => {
   assert.ok(R.search("rust").length >= 1);
 });
 
+// ============================== the drawings ================================
+
+test("every molecule can be drawn flat without atoms landing on each other", () => {
+  const S = require("../chemistry/js/sketch.js");
+  for (const m of M.MOLECULES) {
+    const flat = S.flatten(m.atoms);
+    assert.strictEqual(flat.length, m.atoms.length, m.name);
+    for (const p of flat) assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y), m.name + " went off the page");
+    for (let i = 0; i < flat.length; i++) {
+      for (let j = i + 1; j < flat.length; j++) {
+        const d = Math.hypot(flat[i].x - flat[j].x, flat[i].y - flat[j].y);
+        assert.ok(d > 0.4, `${m.name}: ${m.atoms[i].el} and ${m.atoms[j].el} sit on top of each other when drawn flat`);
+      }
+    }
+  }
+  // A flat molecule has to come out flat: nothing pointing at the reader.
+  const benzene = require("../chemistry/js/sketch.js").flatten(M.molecule("C6H6").atoms);
+  for (const p of benzene) assert.ok(Math.abs(p.depth) < 1e-6, "benzene should be drawn face on");
+});
+
+test("every molecule and every reaction gets a picture", async () => {
+  const { page, errors } = await open();
+  const report = await page.evaluate(() => {
+    const out = { drawn: 0, wrong: [] };
+    const check = (formula) => {
+      const svg = window.Sketch.draw(formula);
+      const circles = svg.querySelectorAll("circle").length;
+      const mol = window.Molecules.molecule(formula);
+      const counts = window.Chem.parse(formula);
+      const want = mol ? mol.atoms.length : Object.values(counts).reduce((a, b) => a + b, 0);
+      if (circles !== want) out.wrong.push(`${formula}: ${circles} circles, wanted ${want}`);
+      if (mol) {
+        // One line per bond, and two or three for a double or triple.
+        const lines = svg.querySelectorAll("line").length;
+        const want2 = mol.bonds.reduce((a, b) => a + (b.order || 1), 0);
+        if (lines !== want2) out.wrong.push(`${formula}: ${lines} bond lines, wanted ${want2}`);
+      }
+      if (!svg.getAttribute("viewBox")) out.wrong.push(formula + ": no viewBox");
+      out.drawn++;
+    };
+    window.Molecules.MOLECULES.forEach((m) => check(m.formula));
+    window.Reactions.REACTIONS.forEach((r) => {
+      const sides = window.Chem.readEquation(window.Chem.balance(r.equation));
+      [...sides.left, ...sides.right].forEach((t) => check(t.formula));
+    });
+    return out;
+  });
+  assert.deepStrictEqual(report.wrong, []);
+  assert.ok(report.drawn > 100, "only " + report.drawn + " pictures");
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test("the same molecule is the same size wherever it is drawn", async () => {
+  const { page } = await open();
+  const sizes = await page.evaluate(() => {
+    const widthOf = (f) => Number(window.Sketch.draw(f).getAttribute("width"));
+    return {
+      // Water is water, whether it is drawn on its own or inside an equation.
+      water: widthOf("H2O"),
+      again: widthOf("H2O"),
+      // A bigger molecule has to come out bigger, not squashed into the same box.
+      octane: widthOf("C8H18"),
+      thumb: Number(window.Sketch.draw("H2O", { scale: 6 }).getAttribute("width"))
+    };
+  });
+  assert.strictEqual(sizes.water, sizes.again);
+  assert.ok(sizes.octane > sizes.water * 2, "octane should be drawn far wider than water");
+  assert.ok(sizes.thumb < sizes.water, "a thumbnail should be smaller");
+  await page.close();
+});
+
 // ================================ the page ==================================
 
 test("the table draws all 118 and picking one explains it", async () => {
@@ -289,6 +361,8 @@ test("picking a molecule rebuilds the model and its facts", async () => {
   const { page, errors } = await open();
   await page.click("#tab-molecules");
   assert.strictEqual(await page.locator("#mol-list button").count(), M.MOLECULES.length);
+  // Every molecule in the list carries a little picture of itself.
+  assert.strictEqual(await page.locator("#mol-list .thumb svg").count(), M.MOLECULES.length);
   await page.click('#mol-list button:has(b:text-is("Benzene"))');
   assert.strictEqual(await page.textContent("#mol-name"), "Benzene");
   assert.match(await page.textContent("#mol-formula"), /C6H6/);
@@ -307,6 +381,18 @@ test("the reaction cards show balanced equations", async () => {
   assert.strictEqual(await page.locator(".card").count(), R.REACTIONS.length);
   const first = await page.textContent(".card .eq");
   assert.match(first, /→/);
+  // Each card shows the reaction drawn as well as written: one picture per
+  // formula, and the amounts in front of the ones that need them.
+  const gas = page.locator(".card", { hasText: "Gas cooker" });
+  assert.strictEqual(await gas.locator(".term").count(), 4);
+  assert.strictEqual(await gas.locator(".sketch").count(), 4);
+  assert.deepStrictEqual(await gas.locator(".term .amt").allTextContents(), ["", "2 ×", "", "2 ×"]);
+  assert.deepStrictEqual(await gas.locator(".term figcaption").allTextContents(),
+    ["CH4", "O2", "CO2", "H2O"]);
+  // Rust has no molecule in the library, so it is shown as its ingredients and
+  // marked as such rather than pretending to be a structure.
+  const rust = page.locator(".card", { hasText: "Iron rusting" });
+  assert.strictEqual(await rust.locator(".term.loose").count(), 2);
   // Filtering by kind narrows the list, and All puts it back.
   await page.click('#rx-kinds button:text-is("Burning")');
   assert.strictEqual(await page.locator(".card").count(), R.byKind("Burning").length);
@@ -324,6 +410,8 @@ test("the workbench weighs and balances what you type", async () => {
   await page.fill("#calc-in", "H2O");
   assert.match(await page.textContent("#calc-out .big"), /^18\.015 grams/);
   assert.strictEqual(await page.locator("#calc-out .bar").count(), 2);
+  // What you typed is drawn, not just weighed.
+  assert.strictEqual(await page.locator("#calc-out .sketch circle").count(), 3);
   await page.fill("#calc-in", "Qz9");
   assert.match(await page.textContent("#calc-out .bad"), /cannot read that/);
 

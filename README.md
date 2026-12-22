@@ -34,9 +34,11 @@ JavaScript, ready to host for free on GitHub Pages.
     hand: each molecule is a short recipe and `chemistry/js/molecules.js` works
     out where every atom goes, so adding one is two lines
   - **Reactions**: 29 real reactions, from a gas cooker to photosynthesis, each
-    balanced by the page itself. Edit `chemistry/js/reactions.js`
-  - **Workbench**: type any formula for its mass and what it is made of, or any
-    equation to have it balanced. Brackets and hydrates such as `CuSO4·5H2O` work
+    balanced by the page itself and **drawn as the molecules themselves**, so a
+    reaction can be read before a formula can. Edit `chemistry/js/reactions.js`
+  - **Workbench**: type any formula to see it drawn, weighed and broken down, or
+    any equation to have it balanced and drawn. Brackets and hydrates such as
+    `CuSO4·5H2O` work
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
@@ -66,6 +68,7 @@ chemistry/            the chemistry lab (elements, molecules, reactions, workben
   js/molecules.js     molecule recipes, and the builder that shapes them
   js/reactions.js     the reactions, written without their numbers
   js/model.js         the 3D atom and ball-and-stick models
+  js/sketch.js        the flat drawings used in equations and lists
 tests/                automated tests
 assets/favicon.svg    browser tab icon
 ```

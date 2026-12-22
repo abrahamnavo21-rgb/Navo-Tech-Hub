@@ -2,7 +2,8 @@
 // and the workbench. All the actual chemistry lives in chem.js, molecules.js
 // and reactions.js; this file only puts it on the screen.
 (function () {
-  const C = window.Chem, M = window.Molecules, R = window.Reactions, Model = window.ChemModel;
+  const C = window.Chem, M = window.Molecules, R = window.Reactions;
+  const Model = window.ChemModel, Sketch = window.Sketch;
   const $ = (id) => document.getElementById(id);
   const make = (tag, props) => Object.assign(document.createElement(tag), props || {});
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -292,7 +293,9 @@
         const b = make("button", { type: "button" });
         b.setAttribute("role", "option");
         b.setAttribute("aria-selected", String(m === molecule));
-        b.append(make("b", { textContent: m.name }), make("span", { textContent: m.formula }));
+        const thumb = make("span", { className: "thumb" });
+        thumb.append(Sketch.draw(m.formula, { labels: false, scale: 9 }));
+        b.append(thumb, make("b", { textContent: m.name }), make("span", { textContent: m.formula }));
         b.addEventListener("click", () => pickMolecule(m));
         list.append(b);
       }
@@ -367,6 +370,35 @@
     return p;
   }
 
+  // The same equation again, but drawn: every molecule as a picture, with how
+  // many of it you need. This is the part a reader understands before they can
+  // read a formula at all.
+  function equationPictures(equation) {
+    const row = make("div", { className: "react" });
+    let amounts, sides;
+    try {
+      amounts = C.amounts(equation);
+      sides = C.readEquation(equation);
+    } catch (e) { return row; }
+
+    const terms = [...sides.left, ...sides.right];
+    terms.forEach((term, i) => {
+      if (i) row.append(make("span", { className: "op", textContent: i === sides.left.length ? "→" : "+" }));
+      const one = make("figure", { className: "term" });
+      // The amount line is always there, even when it says nothing, so every
+      // molecule in the row sits at the same height.
+      one.append(make("span", { className: "amt", textContent: amounts[i] === 1 ? "" : amounts[i] + " ×" }));
+      const art = make("span", { className: "art" });
+      art.append(Sketch.draw(term.formula));
+      one.append(art, make("figcaption", { textContent: term.formula }));
+      // A molecule we only know the ingredients of gets said so, rather than
+      // leaving the reader thinking that lump is its real shape.
+      if (!Sketch.known(term.formula)) one.classList.add("loose");
+      row.append(one);
+    });
+    return row;
+  }
+
   function buildReactions() {
     const list = $("rx-list");
     list.textContent = "";
@@ -377,6 +409,7 @@
       card.append(
         make("h3", { textContent: r.name }),
         make("p", { className: "kind", textContent: r.kind }),
+        equationPictures(r.equation),
         equationHtml(r.equation),
         make("p", { textContent: r.watch }),
         make("p", { className: "where", textContent: r.where })
@@ -416,6 +449,13 @@
       out.append(make("p", { className: "bad", textContent: "I cannot read that: " + e.message }));
       return;
     }
+    const drawn = make("div", { className: "react" });
+    const one = make("figure", { className: "term" + (Sketch.known(text) ? "" : " loose") });
+    const art = make("span", { className: "art big-art" });
+    art.append(Sketch.draw(text, { scale: 34 }));
+    one.append(art);
+    drawn.append(one);
+    out.append(drawn);
     out.append(make("p", { className: "big", textContent: total + " grams per mole" }));
     out.append(make("p", { className: "small", textContent: "That is what one mole weighs: 602 billion trillion of these molecules." }));
     const bars = make("div", { className: "bars" });
@@ -465,6 +505,7 @@
       }
       return;
     }
+    out.append(equationPictures(answer));
     out.append(equationHtml(answer));
     const n = C.amounts(text);
     out.append(make("p", {
