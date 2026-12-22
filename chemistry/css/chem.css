@@ -1,0 +1,233 @@
+/* The chemistry lab: change the colours here and the whole page follows. */
+@font-face { font-family: Fredoka; src: url(../vendor/fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#eef3fb, #0b1020);
+  --panel: light-dark(#fff, #151d38);
+  --ink: light-dark(#1c2130, #e8ecf8);
+  --soft: light-dark(#5a6276, #a3aed0);
+  --line: light-dark(#d8e0ef, #24305a);
+  --button: light-dark(#fff, #1b2442);
+  --hot: #e0463a;
+  --cool: #22d3ee;
+  --blue: #5b8cff;
+
+  /* The element families. These colours are the key under the table. */
+  --f-alkali: #ff8f6b;  --f-alkaline: #ffc46b;  --f-trans: #ffe073;
+  --f-post: #9adc8a;    --f-metalloid: #6fd3c6; --f-nonmetal: #7fc0ff;
+  --f-halogen: #b79cff; --f-noble: #ff9ed2;     --f-lan: #8fd0ff;
+  --f-act: #d0a8ff;     --f-unknown: #c3cbdb;
+  --s-solid: #8fb7ff;   --s-liquid: #66d6c6;    --s-gas: #ffb27a;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body {
+  margin: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  font: 400 16px/1.5 Fredoka, "Trebuchet MS", system-ui, sans-serif;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 20px; padding: 10px 18px 0; }
+h1 { margin: 0; font-size: clamp(22px, 3vw, 34px); line-height: 1.05; font-weight: 600; }
+h2 { margin: 0 0 8px; font-size: 21px; line-height: 1.15; font-weight: 600; }
+p { margin: 0 0 12px; }
+code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: color-mix(in srgb, var(--ink) 9%, transparent); padding: 1px 5px; border-radius: 5px; }
+.back { color: inherit; order: 3; margin-left: auto; font-size: 15px; padding-block: 8px; }
+.small { font-size: 14px; color: var(--soft); }
+
+/* --- Tabs ---------------------------------------------------------------- */
+.tabs { order: 4; display: flex; gap: 6px; width: 100%; overflow-x: auto; padding: 10px 0 8px; }
+.tabs button { flex: 0 0 auto; }
+.tabs button[aria-selected=true] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+
+button {
+  font: 500 15px/1.1 Fredoka, "Trebuchet MS", system-ui, sans-serif;
+  color: var(--ink); background: var(--button); border: 2px solid var(--line);
+  border-radius: 11px; min-height: 42px; padding: 8px 14px; cursor: pointer; touch-action: manipulation;
+}
+button:hover { border-color: var(--blue); }
+button[aria-pressed=true], button.main { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+button:active { transform: translateY(1px); }
+:focus-visible { outline: 3px solid var(--hot); outline-offset: 2px; }
+
+input[type=search], input[type=text] {
+  width: 100%; font: 400 16px Fredoka, system-ui, sans-serif; color: var(--ink);
+  background: var(--button); border: 2px solid var(--line); border-radius: 11px;
+  min-height: 44px; padding: 8px 12px;
+}
+input[type=range] { width: 100%; accent-color: var(--blue); min-height: 32px; }
+label { display: block; font-size: 15px; margin: 8px 0 2px; }
+output { color: var(--soft); }
+.find { margin: 0 0 10px; }
+
+main { flex: 1; min-height: 0; display: flex; }
+.view { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 372px; gap: 14px; padding: 6px 18px 16px; }
+.view[hidden] { display: none; }
+.view.scroll { grid-template-columns: minmax(0, 1fr); overflow-y: auto; align-content: start; }
+.pad { background: var(--panel); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.pad.wide { max-width: 860px; margin-inline: auto; width: 100%; }
+.side { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+
+/* --- The periodic table --------------------------------------------------- */
+.table-wrap { display: flex; flex-direction: column; min-height: 0; gap: 10px; }
+.toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.toolbar .find { flex: 1 1 210px; margin: 0; }
+.colour-by { display: flex; gap: 6px; flex-wrap: wrap; }
+.colour-by button { min-height: 38px; padding: 6px 11px; font-size: 14px; }
+
+.table {
+  flex: 1; min-height: 0; display: grid; gap: clamp(1px, .35vw, 4px);
+  grid-template-columns: repeat(18, minmax(0, 1fr));
+  grid-template-rows: repeat(7, minmax(0, 1fr)) .45fr repeat(2, minmax(0, 1fr));
+  align-content: stretch;
+}
+.cell {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: clamp(3px, .5vw, 8px);
+  background: var(--tint, var(--panel)); color: #1c2130;
+  padding: 0; min-height: 0; min-width: 0; cursor: pointer; line-height: 1.05; overflow: hidden;
+}
+.cell .sym { font-size: clamp(9px, 1.25vw, 20px); font-weight: 600; }
+.cell .num { font-size: clamp(6px, .72vw, 11px); opacity: .72; }
+.cell .nm { font-size: clamp(5px, .62vw, 10px); opacity: .8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 2px; }
+.cell[aria-selected=true] { outline: 3px solid var(--hot); outline-offset: -1px; z-index: 2; }
+.cell.dim { opacity: .17; }
+.cell:hover { filter: brightness(1.08); }
+.note { grid-column: 3 / 18; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--soft); }
+
+.key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--soft); }
+.key span { display: inline-flex; align-items: center; gap: 5px; }
+.key i { width: 13px; height: 13px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+
+/* --- The element panel ---------------------------------------------------- */
+.big-symbol { display: flex; align-items: baseline; gap: 8px; }
+.big-symbol span { font-size: 44px; font-weight: 600; line-height: 1; }
+.big-symbol small { font-size: 17px; color: var(--soft); }
+.family { font-size: 14px; color: var(--soft); margin: 0 0 10px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 10px 0; font-size: 14.5px; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; }
+.shells { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13.5px; color: var(--soft); word-break: break-word; }
+
+/* --- The 3D stages -------------------------------------------------------- */
+.stage { position: relative; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; overflow: hidden; min-height: 0; }
+.stage.small { flex: 0 0 236px; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#mol-view { cursor: grab; }
+#mol-view:active { cursor: grabbing; }
+.notice { position: absolute; inset: 44% 16px auto; text-align: center; color: var(--soft); }
+.notice:empty { display: none; }
+.floating { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.floating button { min-height: 38px; padding: 6px 12px; font-size: 14px; }
+.hover { position: absolute; right: 12px; top: 10px; margin: 0; font-size: 15px; background: var(--panel); border: 2px solid var(--line); border-radius: 10px; padding: 4px 10px; }
+.hover:empty { display: none; }
+
+/* --- Lists, chips and cards ----------------------------------------------- */
+.list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
+.list button { text-align: left; min-height: 38px; padding: 6px 11px; display: flex; gap: 9px; align-items: baseline; }
+.list button b { font-weight: 600; }
+.list button span { color: var(--soft); font-size: 13.5px; }
+.list .group { font-size: 13px; color: var(--soft); padding: 8px 2px 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.chips button { min-height: 36px; padding: 5px 11px; font-size: 14px; border-radius: 18px; }
+
+.cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.card { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+.card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
+.card .kind { font-size: 13px; color: var(--soft); }
+.card p { font-size: 14.5px; margin: 0 0 8px; }
+.card .where { color: var(--soft); font-size: 13.5px; margin: 0; }
+
+/* --- Molecules drawn flat ------------------------------------------------- */
+/* Every molecule is drawn to the same scale, so the row only has to line the
+   pictures up: amounts on one line, drawings on the next, names underneath. */
+.react { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 8px; margin-bottom: 12px; }
+.react .op { font-size: 20px; color: var(--soft); line-height: 1; padding-bottom: 30px; }
+.term { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.term .amt { font-size: 14px; font-weight: 600; color: var(--hot); line-height: 1.2; min-height: 1.2em; }
+.term .art { display: flex; align-items: center; justify-content: center; min-height: 62px; padding-inline: 2px; }
+.term .art.big-art { min-height: 120px; }
+.term figcaption { font-size: 12.5px; color: var(--soft); }
+/* A formula we only know the ingredients of, not the shape. */
+.term.loose .art { border: 1px dashed var(--line); border-radius: 9px; padding: 3px 6px; }
+.sketch { display: block; overflow: visible; color: light-dark(#30384a, #c9d3ea); max-width: 100%; height: auto; }
+.sketch text { font-family: Fredoka, system-ui, sans-serif; font-weight: 500; }
+
+.thumb { flex: 0 0 44px; height: 32px; display: flex; align-items: center; justify-content: center; }
+.list button { align-items: center; }
+
+.eq { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; background: color-mix(in srgb, var(--blue) 12%, transparent); border-radius: 9px; padding: 7px 10px; margin: 0 0 8px; word-break: break-word; }
+.eq b { font-weight: 700; color: var(--hot); }
+
+.result { margin-top: 10px; }
+.result .big { font-size: 25px; font-weight: 600; }
+.result .bad { color: var(--hot); }
+.bars { display: grid; gap: 5px; margin-top: 10px; }
+.bar { display: grid; grid-template-columns: 56px 1fr auto; gap: 9px; align-items: center; font-size: 14px; }
+/* The bars are painted in each element's own colour, and hydrogen's colour is
+   white, so they need an edge to show up against a white panel. */
+.bar i { display: block; height: 15px; border-radius: 5px; background: var(--blue); min-width: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 35%, transparent); }
+
+/* --- Smaller screens ------------------------------------------------------ */
+@media (max-width: 1000px) {
+  body { overflow: auto; height: auto; }
+  main { display: block; }
+  .view { grid-template-columns: minmax(0, 1fr); }
+  .table { height: 62vh; }
+  .stage { height: 320px; }
+  .stage.small { flex: none; height: 250px; }
+  .side { overflow: visible; }
+  .list { max-height: none; }
+}
+@media (max-width: 560px) {
+  .cell .nm { display: none; }
+  .table { height: 54vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:active { transform: none; }
+}
+
+/* ---- The lessons -------------------------------------------------------- */
+.screen { margin: 0 0 1.4rem; }
+.film {
+  position: relative;
+  background: #0a0f1e;
+  border-radius: var(--round);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(10, 16, 34, .25);
+  aspect-ratio: 16 / 9;
+}
+.film canvas { display: block; width: 100%; height: 100%; }
+.film .idle[hidden] { display: none; }
+.film .idle {
+  position: absolute; inset: 0; margin: 0;
+  display: grid; place-content: center;
+  color: #a3aed0; font-size: 1.05rem; text-align: center; padding: 1rem;
+}
+/* The 3D stage the films are shot on. It has to have a real size for the
+   browser to draw it at all, so it is tucked away rather than hidden. */
+.offstage {
+  position: absolute; left: -10000px; top: 0;
+  width: 960px; height: 540px; pointer-events: none;
+}
+.offstage canvas { width: 960px; height: 540px; }
+.controls {
+  display: flex; align-items: center; gap: .8rem;
+  flex-wrap: wrap; margin-top: .7rem;
+}
+.controls button {
+  font: inherit; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 999px; padding: .5rem 1.1rem;
+  background: var(--chip); color: var(--ink);
+}
+.controls button:disabled { opacity: .45; cursor: default; }
+.controls .now { color: var(--dim); font-size: .95rem; }
+.controls .tick { display: flex; align-items: center; gap: .4rem; color: var(--dim); font-size: .95rem; }
+.lesson .chips { margin-top: .7rem; }
+.lesson .chips button { cursor: pointer; }

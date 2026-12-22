@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The chemistry lab</title>
+  <meta name="claude:search" content="A virtual chemistry lab for children and learners. An interactive periodic table of all 118 elements with a spinning 3D atom showing protons, neutrons and electron shells. A library of 61 molecules in 3D ball-and-stick, including water, methane, benzene, phenol, toluene, glucose, cyclopropane, phosphorus pentachloride and sulfur hexafluoride, which you can spin, pull apart and puff up to full size. A library of 29 real reactions, each balanced automatically. A workbench that works out molar mass, percentage composition and balances any equation you type. Eight short narrated 3D lessons that play in the page and can be saved as video files: what an atom is, why water bends, what happens when something burns, the shapes molecules make, carbon chains, acids and bases, why atoms bond at all, and why iron rusts while gold does not. Also called a periodic table explorer, molecule viewer, equation balancer, molar mass calculator or chemistry video lessons.">
+  <meta name="description" content="A virtual chemistry lab: all 118 elements, 3D atoms and molecules you can spin, real reactions, a calculator that balances equations, and narrated 3D lessons you can save as videos.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/chem.css">
+</head>
+<body>
+  <header>
+    <a class="back" href="../">← Navo Tech Hub</a>
+    <h1>The chemistry lab</h1>
+    <nav class="tabs" role="tablist" aria-label="The five libraries">
+      <button role="tab" id="tab-elements" aria-controls="view-elements" aria-selected="true">Elements</button>
+      <button role="tab" id="tab-molecules" aria-controls="view-molecules" aria-selected="false">Molecules</button>
+      <button role="tab" id="tab-reactions" aria-controls="view-reactions" aria-selected="false">Reactions</button>
+      <button role="tab" id="tab-bench" aria-controls="view-bench" aria-selected="false">Workbench</button>
+      <button role="tab" id="tab-lessons" aria-controls="view-lessons" aria-selected="false">Lessons</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- =============== THE ELEMENTS =============== -->
+    <section class="view" id="view-elements" role="tabpanel" aria-labelledby="tab-elements">
+      <div class="table-wrap">
+        <div class="toolbar">
+          <label class="find">
+            <span class="sr-only">Search the elements</span>
+            <input id="el-search" type="search" placeholder="Search: iron, gas, 26, noble…" autocomplete="off">
+          </label>
+          <div class="colour-by" role="group" aria-label="Colour the table by">
+            <button data-colour="family" aria-pressed="true">Family</button>
+            <button data-colour="state" aria-pressed="false">Solid, liquid, gas</button>
+            <button data-colour="found" aria-pressed="false">When it was found</button>
+          </div>
+        </div>
+        <div id="table" class="table" role="grid" aria-label="Periodic table of the elements"></div>
+        <div id="key" class="key" aria-label="What the colours mean"></div>
+      </div>
+
+      <aside class="side" aria-label="The element you picked">
+        <div class="stage small" id="atom-stage">
+          <canvas id="atom-view" role="img" aria-label="A 3D model of the atom you picked."></canvas>
+          <p class="notice" id="atom-notice" role="status">Building the atom…</p>
+        </div>
+        <div class="pad" id="el-detail" aria-live="polite">
+          <div class="big-symbol"><span id="el-symbol"></span><small id="el-z"></small></div>
+          <h2 id="el-name"></h2>
+          <p class="family" id="el-family"></p>
+          <p id="el-about"></p>
+          <dl class="facts" id="el-facts"></dl>
+          <p class="shells" id="el-shells"></p>
+          <div class="row">
+            <button id="el-prev">Back</button>
+            <button id="el-next" class="main">Next element</button>
+            <button id="atom-spin" aria-pressed="true">Spinning</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- =============== THE MOLECULES =============== -->
+    <section class="view" id="view-molecules" role="tabpanel" aria-labelledby="tab-molecules" hidden>
+      <div class="stage" id="mol-stage">
+        <canvas id="mol-view" tabindex="0" role="img" aria-label="A 3D model of the molecule you picked. Drag to turn it. Arrow keys also turn it."></canvas>
+        <p class="notice" id="mol-notice" role="status">Building the molecule…</p>
+        <div class="floating" role="group" aria-label="Molecule controls">
+          <button id="mol-spin" aria-pressed="true">Spinning</button>
+          <button id="mol-reset">Straighten up</button>
+        </div>
+        <p class="hover" id="mol-hover" aria-live="polite"></p>
+      </div>
+
+      <aside class="side" aria-label="Molecule library">
+        <div class="pad">
+          <h2 id="mol-name">Water</h2>
+          <p class="formula" id="mol-formula"></p>
+          <p id="mol-about"></p>
+          <dl class="facts" id="mol-facts"></dl>
+          <label for="mol-puff">Grow the atoms to full size <output id="puff-out"></output></label>
+          <input id="mol-puff" type="range" min="0" max="100" value="0">
+          <label for="mol-spread">Pull the atoms apart <output id="spread-out"></output></label>
+          <input id="mol-spread" type="range" min="0" max="100" value="0">
+          <p class="small">Chemists draw molecules like this on purpose: the balls are far smaller than real atoms, so you can see the sticks. Slide the first bar to see how crowded a real molecule is.</p>
+        </div>
+        <div class="pad">
+          <label class="find">
+            <span class="sr-only">Search the molecules</span>
+            <input id="mol-search" type="search" placeholder="Search: water, ring, acid…" autocomplete="off">
+          </label>
+          <div id="mol-list" class="list" role="listbox" aria-label="Choose a molecule"></div>
+        </div>
+      </aside>
+    </section>
+
+    <!-- =============== THE REACTIONS =============== -->
+    <section class="view scroll" id="view-reactions" role="tabpanel" aria-labelledby="tab-reactions" hidden>
+      <div class="pad wide">
+        <h2>Things that really happen</h2>
+        <p>Every equation below is balanced by the page itself, using the same sums as the workbench. Nothing is lost and nothing is made: every atom that goes in comes back out somewhere.</p>
+        <label class="find">
+          <span class="sr-only">Search the reactions</span>
+          <input id="rx-search" type="search" placeholder="Search: burning, fizz, rust…" autocomplete="off">
+        </label>
+        <div id="rx-kinds" class="chips" role="group" aria-label="Kinds of reaction"></div>
+        <div id="rx-list" class="cards"></div>
+        <p class="small">A picture in a dashed box is not a molecule. Metals, salts and minerals such as iron, rust or limestone are not made of separate little units at all: they are endless stacks of atoms. Rather than invent a shape they do not have, those are drawn as the atoms they are made of.</p>
+      </div>
+    </section>
+
+    <!-- =============== THE WORKBENCH =============== -->
+    <section class="view scroll" id="view-bench" role="tabpanel" aria-labelledby="tab-bench" hidden>
+      <div class="pad wide">
+        <h2>Weigh a formula</h2>
+        <p>Type any formula. Brackets work, and so does a dot for the water trapped in a crystal, as in <code>CuSO4·5H2O</code>.</p>
+        <label class="find">
+          <span class="sr-only">A chemical formula</span>
+          <input id="calc-in" type="text" value="H2SO4" spellcheck="false" autocomplete="off">
+        </label>
+        <div id="calc-out" class="result" aria-live="polite"></div>
+        <div class="chips" id="calc-examples" role="group" aria-label="Examples to try"></div>
+      </div>
+
+      <div class="pad wide">
+        <h2>Balance an equation</h2>
+        <p>Write the formulas with an arrow between them and leave the numbers out. The page works out how many of each you need.</p>
+        <label class="find">
+          <span class="sr-only">A chemical equation</span>
+          <input id="bal-in" type="text" value="Fe + O2 -> Fe2O3" spellcheck="false" autocomplete="off">
+        </label>
+        <div id="bal-out" class="result" aria-live="polite"></div>
+        <div class="chips" id="bal-examples" role="group" aria-label="Examples to try"></div>
+        <p class="small">How it works: every element gives one rule, because the number of those atoms going in has to match the number coming out. That makes a set of simultaneous equations, and the page solves them with whole-number fractions, so the answer is exact rather than nearly right.</p>
+      </div>
+    </section>
+
+    <!-- =============== THE LESSONS =============== -->
+    <section class="view scroll" id="view-lessons" role="tabpanel" aria-labelledby="tab-lessons" hidden>
+      <div class="pad wide">
+        <h2>Short films about chemistry</h2>
+        <p>Each lesson builds its pictures live from the same 3D models as the rest of the lab, reads itself aloud, and shows the words as subtitles. What you see here is exactly what gets saved, so you can keep a lesson as a video file.</p>
+
+        <div class="screen">
+          <div class="film">
+            <canvas id="film" width="1280" height="720" aria-label="The lesson playing"></canvas>
+            <p id="film-idle" class="idle">Pick a lesson below to start watching.</p>
+          </div>
+          <!-- The 3D stage the films are shot on. It is kept out of the way:
+               what you watch is the finished frame on the canvas above. -->
+          <div class="offstage" aria-hidden="true"><canvas id="film-stage" width="960" height="540"></canvas></div>
+          <div class="controls">
+            <button id="film-stop" type="button" disabled>Stop</button>
+            <span id="film-now" class="now" aria-live="polite"></span>
+            <label class="tick"><input type="checkbox" id="film-mute"> Silent (subtitles only)</label>
+          </div>
+        </div>
+
+        <div id="lesson-list" class="cards"></div>
+        <p class="small" id="film-note"></p>
+      </div>
+    </section>
+  </main>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="js/elements.js"></script>
+  <script src="js/chem.js"></script>
+  <script src="js/molecules.js"></script>
+  <script src="js/reactions.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/stage.js"></script>
+  <script src="js/sketch.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/studio.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
