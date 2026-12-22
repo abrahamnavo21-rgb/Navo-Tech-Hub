@@ -25,6 +25,18 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
+- **The chemistry lab** (`chemistry/`): four libraries in one page.
+  - **Elements**: all 118, on a periodic table you can colour by family, by
+    solid/liquid/gas or by when each one was found, with a spinning 3D atom
+    showing its protons, neutrons and rings of electrons. Edit `chemistry/js/elements.js`
+  - **Molecules**: 38 molecules as 3D balls and sticks. Spin them, pull them
+    apart, and grow the atoms to their real size. The shapes are not typed in by
+    hand: each molecule is a short recipe and `chemistry/js/molecules.js` works
+    out where every atom goes, so adding one is two lines
+  - **Reactions**: 29 real reactions, from a gas cooker to photosynthesis, each
+    balanced by the page itself. Edit `chemistry/js/reactions.js`
+  - **Workbench**: type any formula for its mass and what it is made of, or any
+    equation to have it balanced. Brackets and hydrates such as `CuSO4·5H2O` work
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
@@ -35,6 +47,7 @@ JavaScript, ready to host for free on GitHub Pages.
 | Change business details and chatbot answers | Edit `js/config.js` |
 | Change page text | Edit `index.html` |
 | Change colors | Edit the top of `css/styles.css` |
+| Add a molecule or a reaction | Add a line to `chemistry/js/molecules.js` or `chemistry/js/reactions.js` |
 | Preview locally | `npm start`, or open `index.html` in a browser |
 | Run tests | `npm install && npx playwright install chromium && npm test` |
 | Publish | Settings → Pages → Deploy from branch `main` / root |
@@ -47,6 +60,12 @@ js/config.js          business settings + chatbot knowledge
 js/main.js            menu, contact form
 js/chatbot.js         chat widget
 worker/ai-worker.js   optional Cloudflare Worker for Claude AI
+chemistry/            the chemistry lab (elements, molecules, reactions, workbench)
+  js/chem.js          the sums: formulas, masses, balancing, electron shells
+  js/elements.js      all 118 elements
+  js/molecules.js     molecule recipes, and the builder that shapes them
+  js/reactions.js     the reactions, written without their numbers
+  js/model.js         the 3D atom and ball-and-stick models
 tests/                automated tests
 assets/favicon.svg    browser tab icon
 ```
