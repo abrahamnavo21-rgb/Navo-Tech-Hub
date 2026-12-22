@@ -192,3 +192,42 @@ canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block
 @media (prefers-reduced-motion: reduce) {
   button:active { transform: none; }
 }
+
+/* ---- The lessons -------------------------------------------------------- */
+.screen { margin: 0 0 1.4rem; }
+.film {
+  position: relative;
+  background: #0a0f1e;
+  border-radius: var(--round);
+  overflow: hidden;
+  box-shadow: 0 10px 30px rgba(10, 16, 34, .25);
+  aspect-ratio: 16 / 9;
+}
+.film canvas { display: block; width: 100%; height: 100%; }
+.film .idle[hidden] { display: none; }
+.film .idle {
+  position: absolute; inset: 0; margin: 0;
+  display: grid; place-content: center;
+  color: #a3aed0; font-size: 1.05rem; text-align: center; padding: 1rem;
+}
+/* The 3D stage the films are shot on. It has to have a real size for the
+   browser to draw it at all, so it is tucked away rather than hidden. */
+.offstage {
+  position: absolute; left: -10000px; top: 0;
+  width: 960px; height: 540px; pointer-events: none;
+}
+.offstage canvas { width: 960px; height: 540px; }
+.controls {
+  display: flex; align-items: center; gap: .8rem;
+  flex-wrap: wrap; margin-top: .7rem;
+}
+.controls button {
+  font: inherit; font-weight: 600; cursor: pointer;
+  border: 0; border-radius: 999px; padding: .5rem 1.1rem;
+  background: var(--chip); color: var(--ink);
+}
+.controls button:disabled { opacity: .45; cursor: default; }
+.controls .now { color: var(--dim); font-size: .95rem; }
+.controls .tick { display: flex; align-items: center; gap: .4rem; color: var(--dim); font-size: .95rem; }
+.lesson .chips { margin-top: .7rem; }
+.lesson .chips button { cursor: pointer; }

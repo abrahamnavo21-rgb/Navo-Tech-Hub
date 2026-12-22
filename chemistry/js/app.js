@@ -11,7 +11,7 @@
   // =========================================================================
   // Tabs
   // =========================================================================
-  const TABS = ["elements", "molecules", "reactions", "bench"];
+  const TABS = ["elements", "molecules", "reactions", "bench", "lessons"];
   function show(which) {
     TABS.forEach((name) => {
       const on = name === which;
@@ -20,129 +20,15 @@
     });
     if (which === "molecules") molStage.wake();
     if (which === "elements") atomStage.wake();
+    if (which === "lessons") filmStage.wake();
+    // Walking away from a lesson stops it, rather than leaving a voice
+    // talking to an empty room.
+    else if (window.Studio && Studio.playing) $("film-stop").click();
   }
   TABS.forEach((name) => $("tab-" + name).addEventListener("click", () => show(name)));
 
-  // =========================================================================
-  // A small 3D stage. Both canvases use one of these.
-  // =========================================================================
-  function stage(canvas, opt) {
-    let renderer = null, broken = false;
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
-    const pivot = new THREE.Group();            // what the user turns
-    scene.add(pivot);
-    scene.add(new THREE.AmbientLight(0xffffff, 1.5));
-    const sun = new THREE.DirectionalLight(0xffffff, 2.1);
-    sun.position.set(4, 7, 9);
-    scene.add(sun);
-    const fill = new THREE.DirectionalLight(0x9fc4ff, 0.8);
-    fill.position.set(-6, -3, -5);
-    scene.add(fill);
-
-    let current = null, running = !calm, turn = { x: -0.25, y: 0.5 }, zoom = 1, started = 0;
-
-    try {
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
-    } catch (e) { broken = true; }
-    if (!renderer) broken = true;
-
-    function size() {
-      if (!renderer) return;
-      const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1;
-      renderer.setSize(w, h, false);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-    }
-    new ResizeObserver(size).observe(canvas);
-
-    // Stand the camera back far enough that the whole thing fits, whatever
-    // shape the canvas happens to be. A wide short canvas runs out of room
-    // above and below first, a tall narrow one at the sides.
-    function place() {
-      if (!current) return;
-      const up = (camera.fov * Math.PI / 180) / 2;
-      const across = Math.atan(Math.tan(up) * camera.aspect);
-      const tight = Math.max(0.12, Math.min(up, across));
-      camera.position.set(0, 0, current.span / Math.tan(tight) * 1.12 / zoom);
-      camera.lookAt(0, 0, 0);
-    }
-
-    function set(built) {
-      if (current) pivot.remove(current.group);
-      current = built;
-      pivot.add(built.group);
-      started = performance.now();
-      place();
-    }
-
-    // Dragging turns the model.
-    let drag = null;
-    canvas.addEventListener("pointerdown", (e) => {
-      if (!opt.turnable) return;
-      drag = { x: e.clientX, y: e.clientY };
-      canvas.setPointerCapture(e.pointerId);
-    });
-    canvas.addEventListener("pointermove", (e) => {
-      if (opt.onHover) opt.onHover(pick(e));
-      if (!drag) return;
-      turn.y += (e.clientX - drag.x) * 0.01;
-      turn.x += (e.clientY - drag.y) * 0.01;
-      turn.x = Math.max(-1.5, Math.min(1.5, turn.x));
-      drag = { x: e.clientX, y: e.clientY };
-      running = false;
-      if (opt.onStop) opt.onStop();
-    });
-    const drop = () => { drag = null; };
-    canvas.addEventListener("pointerup", drop);
-    canvas.addEventListener("pointercancel", drop);
-    canvas.addEventListener("keydown", (e) => {
-      const step = 0.22;
-      if (e.key === "ArrowLeft") turn.y -= step;
-      else if (e.key === "ArrowRight") turn.y += step;
-      else if (e.key === "ArrowUp") turn.x -= step;
-      else if (e.key === "ArrowDown") turn.x += step;
-      else if (e.key === "+" || e.key === "=") zoom = Math.min(3, zoom * 1.15);
-      else if (e.key === "-") zoom = Math.max(0.4, zoom / 1.15);
-      else return;
-      e.preventDefault();
-      place();
-    });
-
-    // Which ball is under the pointer.
-    const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
-    function pick(e) {
-      if (!current || !current.picks || !renderer) return null;
-      const box = canvas.getBoundingClientRect();
-      spot.x = ((e.clientX - box.left) / box.width) * 2 - 1;
-      spot.y = -((e.clientY - box.top) / box.height) * 2 + 1;
-      ray.setFromCamera(spot, camera);
-      const hit = ray.intersectObjects(current.picks, false)[0];
-      return hit ? hit.object.userData : null;
-    }
-
-    function frame(now) {
-      requestAnimationFrame(frame);
-      if (!renderer || !current || !canvas.clientWidth) return;
-      const t = (now - started) / 1000;
-      if (current.step) current.step(t, running);
-      pivot.rotation.x = turn.x;
-      pivot.rotation.y += 0;
-      pivot.rotation.y = turn.y;
-      renderer.render(scene, camera);
-    }
-    requestAnimationFrame(frame);
-
-    return {
-      set, broken,
-      wake() { size(); place(); },
-      spin(on) { running = on; },
-      spinning: () => running,
-      reset() { turn = { x: -0.25, y: 0.5 }; zoom = 1; place(); },
-      model: () => current
-    };
-  }
+  // The 3D stages live in stage.js, so the lesson studio can use the same one.
+  const stage = window.ChemStage.stage;
 
   // =========================================================================
   // The elements
@@ -530,6 +416,77 @@
   }
 
   // =========================================================================
+  // The lessons
+  // =========================================================================
+  const Studio = window.Studio, Lsn = window.Lessons;
+
+  function clock(seconds) {
+    const m = Math.floor(seconds / 60), s = seconds % 60;
+    return m + ":" + String(s).padStart(2, "0");
+  }
+
+  function buildLessons() {
+    const box = $("lesson-list");
+    box.textContent = "";
+    for (const lesson of Lsn.LESSONS) {
+      const card = make("article", { className: "card lesson" });
+      card.append(make("h3", { textContent: lesson.title }));
+      card.append(make("p", { className: "kind", textContent: clock(Lsn.runtime(lesson)) + " · " + lesson.steps.length + " scenes" }));
+      card.append(make("p", { textContent: lesson.about }));
+
+      const row = make("div", { className: "chips" });
+      const watch = make("button", { type: "button", textContent: "▶ Watch" });
+      watch.addEventListener("click", () => run(lesson, false));
+      row.append(watch);
+
+      if (Studio.supported) {
+        const save = make("button", { type: "button", textContent: "🎬 Save as video" });
+        save.addEventListener("click", () => run(lesson, true));
+        row.append(save);
+      }
+      card.append(row);
+      box.append(card);
+    }
+
+    $("film-note").textContent = Studio.supported
+      ? "Saving writes a video file straight to your downloads: MP4 where the browser can, otherwise WebM. The spoken voice cannot be captured by a web page on its own, so the browser will offer to share this tab's sound. Skip that and the film is silent, with the subtitles."
+      : "This browser cannot record video, so the lessons can be watched here but not saved.";
+  }
+
+  let filming = null;
+  async function run(lesson, record) {
+    const stop = $("film-stop");
+    $("film-idle").hidden = true;
+    stop.disabled = false;
+    filming = lesson;
+    filmStage.wake();
+    await Studio.play(lesson, {
+      record,
+      sound: record,
+      muted: $("film-mute").checked,
+      onEnd() {
+        stop.disabled = true;
+        $("film-now").textContent = "";
+        $("film-idle").hidden = false;
+        filming = null;
+      }
+    });
+  }
+
+  $("film-stop").addEventListener("click", () => {
+    Studio.stop();
+    $("film-stop").disabled = true;
+    $("film-now").textContent = "";
+    $("film-idle").hidden = false;
+  });
+
+  Studio.watch((what) => {
+    if (what.done || !filming) return;
+    $("film-now").textContent = "Scene " + (what.step + 1) + " of " + what.of
+      + (Studio.recording ? " · recording" : "");
+  });
+
+  // =========================================================================
   // Start up
   // =========================================================================
   const atomStage = stage($("atom-view"), { turnable: false });
@@ -541,12 +498,25 @@
     }
   });
 
+  // The lessons are shot on their own stage, and every finished frame is
+  // handed to the studio to be composed into the film you watch.
+  const filmStage = Studio.attach(stage($("film-stage"), {
+    turnable: false,
+    onFrame: Studio.onStageFrame
+  }));
+  // The film canvas on the page *is* the studio's canvas, so what is watched
+  // and what is recorded can never drift apart.
+  $("film").replaceWith(Studio.canvas);
+  Studio.canvas.id = "film";
+  Studio.canvas.setAttribute("aria-label", "The lesson playing");
+
   buildTable();
   choose(1);
   buildMolList("");
   pickMolecule(M.MOLECULES[0]);
   buildKinds();
   buildReactions();
+  buildLessons();
   examples("calc-examples", ["H2O", "C6H12O6", "Ca(OH)2", "CuSO4·5H2O", "C8H18", "NaHCO3"], "calc-in", weigh);
   examples("bal-examples", ["H2 + O2 -> H2O", "CH4 + O2 -> CO2 + H2O", "Al + HCl -> AlCl3 + H2",
     "CO2 + H2O -> C6H12O6 + O2"], "bal-in", balance);

@@ -160,24 +160,38 @@
       inner.quaternion.setFromUnitVectors(axis.normalize(), new T.Vector3(1, 0, 0));
     }
 
-    return {
+    // How much room the molecule needs on screen. Growing the balls or
+    // pulling them apart makes it bigger, and a stage watches this so the
+    // camera stands back far enough to keep the whole thing in frame.
+    let out = 0, fat = 0;
+    const measure = () => {
+      made.span = Math.max(1.4, ...mol.atoms.map((p) =>
+        Math.hypot(p.x, p.y, p.z) * (1 + out) + M.radiusOf(p.el) * (1 + fat * 1.9)));
+    };
+
+    const made = {
       group, picks, span: mol.span,
       // Pull the atoms apart so you can see inside a crowded molecule.
       spread(amount) {
+        out = amount;
         picks.forEach((ball, i) => {
           const a = mol.atoms[i];
           ball.position.set(a.x * (1 + amount), a.y * (1 + amount), a.z * (1 + amount));
         });
         sticks.visible = amount < 0.02;
+        measure();
       },
       // Show the balls at something closer to their real size.
       puff(amount) {
+        fat = amount;
         picks.forEach((ball) => {
           ball.scale.setScalar(ball.userData.size * (1 + amount * 1.9));
         });
+        measure();
       },
       step(t, running) { if (running) group.rotation.y = t * 0.3; }
     };
+    return made;
   }
 
   const API = { atom, molecule, aimAt };

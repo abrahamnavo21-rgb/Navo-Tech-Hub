@@ -25,7 +25,7 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
-- **The chemistry lab** (`chemistry/`): four libraries in one page.
+- **The chemistry lab** (`chemistry/`): five libraries in one page.
   - **Elements**: all 118, on a periodic table you can colour by family, by
     solid/liquid/gas or by when each one was found, with a spinning 3D atom
     showing its protons, neutrons and rings of electrons. Edit `chemistry/js/elements.js`
@@ -39,6 +39,10 @@ JavaScript, ready to host for free on GitHub Pages.
   - **Workbench**: type any formula to see it drawn, weighed and broken down, or
     any equation to have it balanced and drawn. Brackets and hydrates such as
     `CuSO4·5H2O` work
+  - **Lessons**: five narrated 3D films, about a minute each, built live from
+    the same models as the rest of the lab. Each reads itself aloud with
+    subtitles, and can be saved as a video file. A lesson is a plain list of
+    steps in `chemistry/js/lessons.js`, so writing one needs no 3D code
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
@@ -69,6 +73,9 @@ chemistry/            the chemistry lab (elements, molecules, reactions, workben
   js/reactions.js     the reactions, written without their numbers
   js/model.js         the 3D atom and ball-and-stick models
   js/sketch.js        the flat drawings used in equations and lists
+  js/stage.js         the 3D stage the three views share
+  js/lessons.js       the lesson scripts: what each film shows and says
+  js/studio.js        plays a lesson, and records it as a video
 tests/                automated tests
 assets/favicon.svg    browser tab icon
 ```

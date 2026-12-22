@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The chemistry lab</title>
-  <meta name="claude:search" content="A virtual chemistry lab for children and learners. An interactive periodic table of all 118 elements with a spinning 3D atom showing protons, neutrons and electron shells. A library of 38 molecules in 3D ball-and-stick, including water, methane, benzene, glucose, glycine and sulfur hexafluoride, which you can spin, pull apart and puff up to full size. A library of 29 real reactions, each balanced automatically. A workbench that works out molar mass, percentage composition and balances any equation you type. Also called a periodic table explorer, molecule viewer, equation balancer or molar mass calculator.">
-  <meta name="description" content="A virtual chemistry lab: all 118 elements, 3D atoms and molecules you can spin, real reactions, and a calculator that balances equations for you.">
+  <meta name="claude:search" content="A virtual chemistry lab for children and learners. An interactive periodic table of all 118 elements with a spinning 3D atom showing protons, neutrons and electron shells. A library of 38 molecules in 3D ball-and-stick, including water, methane, benzene, glucose, glycine and sulfur hexafluoride, which you can spin, pull apart and puff up to full size. A library of 29 real reactions, each balanced automatically. A workbench that works out molar mass, percentage composition and balances any equation you type. Five short narrated 3D lessons that play in the page and can be saved as video files: what an atom is, why water bends, what happens when something burns, the shapes molecules make, and carbon chains. Also called a periodic table explorer, molecule viewer, equation balancer, molar mass calculator or chemistry video lessons.">
+  <meta name="description" content="A virtual chemistry lab: all 118 elements, 3D atoms and molecules you can spin, real reactions, a calculator that balances equations, and narrated 3D lessons you can save as videos.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/chem.css">
 </head>
@@ -13,11 +13,12 @@
   <header>
     <a class="back" href="../">← Navo Tech Hub</a>
     <h1>The chemistry lab</h1>
-    <nav class="tabs" role="tablist" aria-label="The four libraries">
+    <nav class="tabs" role="tablist" aria-label="The five libraries">
       <button role="tab" id="tab-elements" aria-controls="view-elements" aria-selected="true">Elements</button>
       <button role="tab" id="tab-molecules" aria-controls="view-molecules" aria-selected="false">Molecules</button>
       <button role="tab" id="tab-reactions" aria-controls="view-reactions" aria-selected="false">Reactions</button>
       <button role="tab" id="tab-bench" aria-controls="view-bench" aria-selected="false">Workbench</button>
+      <button role="tab" id="tab-lessons" aria-controls="view-lessons" aria-selected="false">Lessons</button>
     </nav>
   </header>
 
@@ -134,6 +135,32 @@
         <p class="small">How it works: every element gives one rule, because the number of those atoms going in has to match the number coming out. That makes a set of simultaneous equations, and the page solves them with whole-number fractions, so the answer is exact rather than nearly right.</p>
       </div>
     </section>
+
+    <!-- =============== THE LESSONS =============== -->
+    <section class="view scroll" id="view-lessons" role="tabpanel" aria-labelledby="tab-lessons" hidden>
+      <div class="pad wide">
+        <h2>Short films about chemistry</h2>
+        <p>Each lesson builds its pictures live from the same 3D models as the rest of the lab, reads itself aloud, and shows the words as subtitles. What you see here is exactly what gets saved, so you can keep a lesson as a video file.</p>
+
+        <div class="screen">
+          <div class="film">
+            <canvas id="film" width="1280" height="720" aria-label="The lesson playing"></canvas>
+            <p id="film-idle" class="idle">Pick a lesson below to start watching.</p>
+          </div>
+          <!-- The 3D stage the films are shot on. It is kept out of the way:
+               what you watch is the finished frame on the canvas above. -->
+          <div class="offstage" aria-hidden="true"><canvas id="film-stage" width="960" height="540"></canvas></div>
+          <div class="controls">
+            <button id="film-stop" type="button" disabled>Stop</button>
+            <span id="film-now" class="now" aria-live="polite"></span>
+            <label class="tick"><input type="checkbox" id="film-mute"> Silent (subtitles only)</label>
+          </div>
+        </div>
+
+        <div id="lesson-list" class="cards"></div>
+        <p class="small" id="film-note"></p>
+      </div>
+    </section>
   </main>
 
   <script src="vendor/three.min.js"></script>
@@ -142,7 +169,10 @@
   <script src="js/molecules.js"></script>
   <script src="js/reactions.js"></script>
   <script src="js/model.js"></script>
+  <script src="js/stage.js"></script>
   <script src="js/sketch.js"></script>
+  <script src="js/lessons.js"></script>
+  <script src="js/studio.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

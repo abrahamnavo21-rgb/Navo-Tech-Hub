@@ -302,6 +302,118 @@ test("the same molecule is the same size wherever it is drawn", async () => {
   await page.close();
 });
 
+// =============================== the lessons ================================
+
+test("every lesson is a script the studio can actually shoot", () => {
+  const L = require("../chemistry/js/lessons.js");
+  assert.ok(L.LESSONS.length >= 5, "there should be a handful of lessons");
+
+  const seen = new Set();
+  for (const lesson of L.LESSONS) {
+    assert.ok(lesson.id && !seen.has(lesson.id), `${lesson.id}: ids must be unique`);
+    seen.add(lesson.id);
+    assert.ok(lesson.title && lesson.about, `${lesson.id}: needs a title and a summary`);
+    assert.ok(lesson.steps.length >= 6, `${lesson.id}: too short to be a lesson`);
+    assert.ok(lesson.steps[0].chapter, `${lesson.id}: should open on a title card`);
+
+    for (const step of lesson.steps) {
+      // Everything a step points at has to exist, or the lesson stops dead
+      // on a blank stage halfway through.
+      if (step.show && step.show.molecule) {
+        assert.ok(M.molecule(step.show.molecule),
+          `${lesson.id}: no molecule called ${step.show.molecule}`);
+      }
+      if (step.show && step.show.element) {
+        assert.ok(C.element(step.show.element),
+          `${lesson.id}: no element number ${step.show.element}`);
+      }
+      // Only a molecule can be grown or pulled apart.
+      if (step.puff !== undefined || step.spread !== undefined) {
+        assert.ok(!step.show || step.show.molecule,
+          `${lesson.id}: puff and spread only mean something for a molecule`);
+      }
+      assert.ok(L.lengthOf(step) >= 700, `${lesson.id}: a step too short to read`);
+    }
+
+    // Long enough to teach something, short enough to watch.
+    const secs = L.runtime(lesson);
+    assert.ok(secs > 45 && secs < 240, `${lesson.id}: runs ${secs}s`);
+  }
+});
+
+test("the narration is paced so the pictures keep up with the voice", () => {
+  const L = require("../chemistry/js/lessons.js");
+  for (const lesson of L.LESSONS) {
+    for (const step of lesson.steps) {
+      if (!step.say || step.for) continue;
+      const words = step.say.trim().split(/\s+/).length;
+      const secs = L.lengthOf(step) / 1000;
+      // A narrator reads about two and a half words a second. A step must
+      // never be shorter than its own line takes to say.
+      assert.ok(secs >= words / 2.5, `${lesson.id}: "${step.say.slice(0, 30)}…" is rushed`);
+      assert.ok(words <= 45, `${lesson.id}: a line of ${words} words is too long for one shot`);
+    }
+  }
+});
+
+test("a lesson plays, moves the stage and can be recorded", async () => {
+  const { page, errors } = await open();
+  await page.click("#tab-lessons");
+  const L = require("../chemistry/js/lessons.js");
+  assert.strictEqual(await page.locator(".lesson").count(), L.LESSONS.length);
+
+  // Shoot a tiny lesson of our own, so the test does not sit through a real
+  // one, and check that each piece of the machinery actually moved.
+  const film = await page.evaluate(async () => {
+    const shots = [];
+    const tiny = {
+      id: "test", title: "A test lesson", steps: [
+        { chapter: "A test lesson", for: 700 },
+        { show: { element: 8 }, say: "An atom.", for: 700 },
+        { show: { molecule: "CH4" }, say: "A molecule.", for: 700 }
+      ]
+    };
+    window.Studio.watch((what) => { if (!what.done) shots.push(what.step); });
+    const out = await window.Studio.play(tiny, { record: true, sound: false, muted: true });
+    return {
+      shots,
+      painted: window.Studio.canvas.width + "x" + window.Studio.canvas.height,
+      caption: window.Studio.state.caption,
+      size: out ? out.size : 0,
+      name: out ? out.name : "",
+      // The last thing on the stage should be the methane.
+      atoms: window.Studio.state.caption.includes("CH4")
+    };
+  });
+
+  assert.deepStrictEqual(film.shots, [0, 1, 2], "every scene should be played in order");
+  assert.strictEqual(film.painted, "1280x720", "the film should be shot at 720p");
+  assert.ok(film.atoms, "the stage should end on the molecule the script asked for");
+  assert.ok(film.size > 10000, `the recording came out at ${film.size} bytes`);
+  assert.match(film.name, /^chemistry-test\.(mp4|webm)$/);
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test("a molecule grown to real size still fits on the screen", async () => {
+  const { page, errors } = await open();
+  // Puffing the atoms up to their true size makes the model much bigger, so
+  // the camera has to stand back or the molecule bursts out of the frame.
+  const room = await page.evaluate(() => {
+    const made = window.ChemModel.molecule(window.Molecules.molecule("H2O"));
+    const small = made.span;
+    made.puff(1);
+    const big = made.span;
+    made.puff(0);
+    made.spread(1);
+    return { small, big, apart: made.span };
+  });
+  assert.ok(room.big > room.small * 1.4, "real-size atoms need much more room");
+  assert.ok(room.apart > room.small, "pulled-apart atoms need more room too");
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
 // ================================ the page ==================================
 
 test("the table draws all 118 and picking one explains it", async () => {
@@ -345,13 +457,17 @@ test("the colour keys change with the colouring", async () => {
   await page.close();
 });
 
-test("the four libraries each open", async () => {
+test("the five libraries each open, and only one at a time", async () => {
   const { page, errors } = await open();
-  for (const [tab, panel] of [["molecules", "view-molecules"], ["reactions", "view-reactions"],
-    ["bench", "view-bench"], ["elements", "view-elements"]]) {
+  const tabs = ["molecules", "reactions", "bench", "lessons", "elements"];
+  for (const tab of tabs) {
     await page.click("#tab-" + tab);
-    assert.ok(await page.locator("#" + panel).isVisible(), panel + " should show");
+    assert.ok(await page.locator("#view-" + tab).isVisible(), tab + " should show");
     assert.strictEqual(await page.getAttribute("#tab-" + tab, "aria-selected"), "true");
+    for (const other of tabs) {
+      if (other !== tab) assert.ok(!(await page.locator("#view-" + other).isVisible()),
+        other + " should be put away while " + tab + " is open");
+    }
   }
   assert.deepStrictEqual(errors, []);
   await page.close();
@@ -378,12 +494,12 @@ test("picking a molecule rebuilds the model and its facts", async () => {
 test("the reaction cards show balanced equations", async () => {
   const { page, errors } = await open();
   await page.click("#tab-reactions");
-  assert.strictEqual(await page.locator(".card").count(), R.REACTIONS.length);
-  const first = await page.textContent(".card .eq");
+  assert.strictEqual(await page.locator("#rx-list .card").count(), R.REACTIONS.length);
+  const first = await page.textContent("#rx-list .card .eq");
   assert.match(first, /→/);
   // Each card shows the reaction drawn as well as written: one picture per
   // formula, and the amounts in front of the ones that need them.
-  const gas = page.locator(".card", { hasText: "Gas cooker" });
+  const gas = page.locator("#rx-list .card", { hasText: "Gas cooker" });
   assert.strictEqual(await gas.locator(".term").count(), 4);
   assert.strictEqual(await gas.locator(".sketch").count(), 4);
   assert.deepStrictEqual(await gas.locator(".term .amt").allTextContents(), ["", "2 ×", "", "2 ×"]);
@@ -391,15 +507,15 @@ test("the reaction cards show balanced equations", async () => {
     ["CH4", "O2", "CO2", "H2O"]);
   // Rust has no molecule in the library, so it is shown as its ingredients and
   // marked as such rather than pretending to be a structure.
-  const rust = page.locator(".card", { hasText: "Iron rusting" });
+  const rust = page.locator("#rx-list .card", { hasText: "Iron rusting" });
   assert.strictEqual(await rust.locator(".term.loose").count(), 2);
   // Filtering by kind narrows the list, and All puts it back.
   await page.click('#rx-kinds button:text-is("Burning")');
-  assert.strictEqual(await page.locator(".card").count(), R.byKind("Burning").length);
+  assert.strictEqual(await page.locator("#rx-list .card").count(), R.byKind("Burning").length);
   await page.click('#rx-kinds button:text-is("All")');
-  assert.strictEqual(await page.locator(".card").count(), R.REACTIONS.length);
+  assert.strictEqual(await page.locator("#rx-list .card").count(), R.REACTIONS.length);
   await page.fill("#rx-search", "zzzz");
-  assert.strictEqual(await page.locator(".card").count(), 0);
+  assert.strictEqual(await page.locator("#rx-list .card").count(), 0);
   assert.deepStrictEqual(errors, []);
   await page.close();
 });
