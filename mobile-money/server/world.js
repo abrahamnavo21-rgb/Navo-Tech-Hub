@@ -1,0 +1,78 @@
+// Every country (code, dialling code, currency) and sample exchange rates.
+const COUNTRIES = `AF93AFN AL355ALL DZ213DZD AD376EUR AO244AOA AG1XCD AR54ARS AM374AMD AU61AUD AT43EUR AZ994AZN
+BS1BSD BH973BHD BD880BDT BB1BBD BY375BYN BE32EUR BZ501BZD BJ229XOF BT975BTN BO591BOB BA387BAM BW267BWP BR55BRL
+BN673BND BG359EUR BF226XOF BI257BIF CV238CVE KH855KHR CM237XAF CA1CAD CF236XAF TD235XAF CL56CLP CN86CNY CO57COP
+KM269KMF CG242XAF CD243CDF CR506CRC CI225XOF HR385EUR CU53CUP CY357EUR CZ420CZK DK45DKK DJ253DJF DM1XCD DO1DOP
+EC593USD EG20EGP SV503USD GQ240XAF ER291ERN EE372EUR SZ268SZL ET251ETB FJ679FJD FI358EUR FR33EUR GA241XAF GM220GMD
+GE995GEL DE49EUR GH233GHS GR30EUR GD1XCD GT502GTQ GN224GNF GW245XOF GY592GYD HT509HTG HN504HNL HK852HKD HU36HUF
+IS354ISK IN91INR ID62IDR IR98IRR IQ964IQD IE353EUR IL972ILS IT39EUR JM1JMD JP81JPY JO962JOD KZ7KZT KE254KES KI686AUD
+KP850KPW KR82KRW XK383EUR KW965KWD KG996KGS LA856LAK LV371EUR LB961LBP LS266LSL LR231LRD LY218LYD LI423CHF LT370EUR
+LU352EUR MO853MOP MG261MGA MW265MWK MY60MYR MV960MVR ML223XOF MT356EUR MH692USD MR222MRU MU230MUR MX52MXN FM691USD
+MD373MDL MC377EUR MN976MNT ME382EUR MA212MAD MZ258MZN MM95MMK NA264NAD NR674AUD NP977NPR NL31EUR NZ64NZD NI505NIO
+NE227XOF NG234NGN MK389MKD NO47NOK OM968OMR PK92PKR PW680USD PS970ILS PA507PAB PG675PGK PY595PYG PE51PEN PH63PHP
+PL48PLN PT351EUR PR1USD QA974QAR RO40RON RU7RUB RW250RWF KN1XCD LC1XCD VC1XCD WS685WST SM378EUR ST239STN SA966SAR
+SN221XOF RS381RSD SC248SCR SL232SLE SG65SGD SK421EUR SI386EUR SB677SBD SO252SOS ZA27ZAR SS211SSP ES34EUR LK94LKR
+SD249SDG SR597SRD SE46SEK CH41CHF SY963SYP TW886TWD TJ992TJS TZ255TZS TH66THB TL670USD TG228XOF TO676TOP TT1TTD
+TN216TND TR90TRY TM993TMT TV688AUD UG256UGX UA380UAH AE971AED GB44GBP US1USD UY598UYU UZ998UZS VU678VUV VA39EUR
+VE58VES VN84VND YE967YER ZM260ZMW ZW263ZWG`.split(/\s+/).map((s) => {
+  const [, code, dial, currency] = s.match(/^([A-Z]{2})(\d+)([A-Z]{3})$/);
+  return { code, dial, currency };
+});
+
+// SAMPLE rates: how much one US dollar buys. Rough figures for testing only,
+// NOT live prices. An admin can change them in the app.
+const SAMPLE_RATES = Object.fromEntries(`USD1 EUR0.86 GBP0.75 AFN66 ALL83 DZD130 AOA917 XCD2.7 ARS1450 AMD382 AUD1.52 AZN1.7
+BSD1 BHD0.376 BDT122 BBD2 BYN3 BZD2.01 XOF564 BTN89 BOB6.91 BAM1.68 BWP13.4 BRL5.4 BND1.3 BIF2950 CVE95 KHR4010
+XAF564 CAD1.4 CLP930 CNY7.1 COP3800 KMF424 CDF2300 CRC500 CUP24 CZK20.9 DKK6.42 DJF178 DOP63 EGP47.5 ERN15 SZL17.2
+ETB155 FJD2.27 GMD73 GEL2.7 GHS11.4 GTQ7.66 GNF8690 GYD209 HTG131 HNL26.3 HKD7.78 HUF330 ISK127 INR89 IDR16650
+IRR42000 IQD1310 ILS3.25 JMD160 JPY155 JOD0.709 KZT510 KES129 KPW900 KRW1460 KWD0.307 KGS87 LAK21700 LBP89500
+LSL17.2 LRD180 LYD5.45 CHF0.8 MOP8.02 MGA4500 MWK1734 MYR4.13 MVR15.4 MRU39.8 MUR46 MXN18.3 MDL17 MNT3560 MAD9.25
+MZN63.9 MMK2100 NAD17.2 NPR142 NZD1.75 NIO36.8 NGN1450 MKD53 NOK10.1 OMR0.385 PKR281 PAB1 PGK4.25 PYG7000 PEN3.37
+PHP58.7 PLN3.65 QAR3.64 RON4.38 RUB79 RWF1453 WST2.78 STN21.1 SAR3.75 RSD101 SCR13.8 SLE23.2 SGD1.3 SBD8.23 SOS571
+ZAR17.2 SSP4600 LKR308 SDG600 SRD38.5 SEK9.45 SYP11000 TWD31.3 TJS9.2 TZS2450 THB32.2 TOP2.4 TTD6.78 TND2.95
+TRY42.4 TMT3.5 UGX3600 UAH42.2 AED3.6725 UYU39.6 UZS11950 VUV121 VES250 VND26350 YER238 ZMW22.9 ZWG26.4`
+  .split(/\s+/).map((s) => [s.slice(0, 3), Number(s.slice(3))]));
+
+// Digits after the decimal point, from the ISO 4217 standard. Written out
+// here because stored balances depend on them: never change one later.
+const NO_DECIMALS = "BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF".split(" ");
+const THREE_DECIMALS = "BHD IQD JOD KWD LYD OMR TND".split(" ");
+const CURRENCIES = Object.assign(Object.create(null), Object.fromEntries(Object.keys(SAMPLE_RATES).map((c) =>
+  [c, NO_DECIMALS.includes(c) ? 0 : THREE_DECIMALS.includes(c) ? 3 : 2])));
+
+const byCode = new Map(COUNTRIES.map((c) => [c.code, c]));
+
+// These countries keep the first 0 of a number after the country code.
+const KEEPS_ZERO = new Set(["IT", "VA", "SM", "CI", "CG"]);
+
+// Turns what people type ("0886 689 494", "+231...") into one standard form,
+// so the same phone can never have two accounts. Returns null if invalid.
+function normalizePhone(input, countryCode) {
+  const country = byCode.get(countryCode);
+  const text = asciiDigits(String(input ?? "")).trim();
+  if (!country || !/^\+?[\d\s().-]+$/.test(text)) return null;
+  let digits = text.replace(/\D/g, "");
+  let local;
+  if (text.startsWith("+") || digits.startsWith("00")) {
+    digits = digits.replace(/^00/, "");
+    if (!digits.startsWith(country.dial)) return null;
+    local = digits.slice(country.dial.length);
+  } else {
+    local = digits;
+    if (country.dial === "1" && /^1\d{10}$/.test(local)) local = local.slice(1);
+    if (country.dial === "7" && /^[78]\d{10}$/.test(local)) local = local.slice(1);
+  }
+  if (!KEEPS_ZERO.has(countryCode)) local = local.replace(/^0+/, "");
+  const full = country.dial + local;
+  const wrongLength = local.length < 4 || full.length < 8 || full.length > 15 || (country.dial === "1" && local.length !== 10);
+  return wrongLength ? null : "+" + full;
+}
+
+// Arabic and Persian digits become 0-9.
+function asciiDigits(s) {
+  return s.replace(/[\u0660-\u0669]/g, (d) => d.charCodeAt(0) - 0x660)
+    .replace(/[\u06f0-\u06f9]/g, (d) => d.charCodeAt(0) - 0x6f0)
+    .replace(/\u066b/g, ".").replace(/\u066c/g, ",");
+}
+
+module.exports = { COUNTRIES, SAMPLE_RATES, CURRENCIES, byCode, normalizePhone, asciiDigits };

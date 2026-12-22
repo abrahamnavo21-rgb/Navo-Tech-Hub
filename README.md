@@ -25,6 +25,9 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
+- **Navo Pay** (`mobile-money/`): a mobile money app with its own server, for
+  200 countries and territories and 145 currencies. Test version with pretend
+  money. Start it with `npm run money`; see [its guide](mobile-money/README.md)
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)

@@ -3,3 +3,4 @@ test-results/
 .DS_Store
 .wrangler/
 .dev.vars
+mobile-money/data/
