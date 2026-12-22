@@ -7,6 +7,54 @@ const { audit } = require("../mobile-money/server/ledger");
 const { convert, parseAmount } = require("../mobile-money/server/money");
 const { normalizePhone, COUNTRIES, CURRENCIES } = require("../mobile-money/server/world");
 
+// A stand-in for MTN's test area, so these tests need no keys or internet.
+const http = require("node:http");
+const SECRET = { deposit: "collection-key", withdraw: "disbursement-key" };
+async function fakeMtn() {
+  const m = { orders: new Map(), users: new Map(), answer: "SUCCESSFUL", sent: 0, lose: null, tokens: 0 };
+  const s = http.createServer(async (req, res) => {
+    let text = ""; for await (const c of req) text += c;
+    const reply = (code, data) => res.writeHead(code).end(data ? JSON.stringify(data) : "");
+    const body = text ? JSON.parse(text) : {}, key = req.headers["ocp-apim-subscription-key"], ref = req.headers["x-reference-id"];
+    let p;
+    if (!Object.values(SECRET).includes(key)) return reply(401);
+    if (req.url === "/v1_0/apiuser") { m.users.set(ref, key); return reply(201); }
+    if ((p = /^\/v1_0\/apiuser\/([\w-]+)\/apikey$/.exec(req.url))) return m.users.get(p[1]) === key ? reply(201, { apiKey: "pw" }) : reply(404);
+    p = /^\/(collection|disbursement)\/(token\/|v1_0\/(requesttopay|transfer)(?:\/([\w-]+))?)$/.exec(req.url);
+    if (!p || key !== `${p[1]}-key`) return reply(401);
+    if (p[2] === "token/") {
+      const [user, pw] = Buffer.from(req.headers.authorization.split(" ")[1], "base64").toString().split(":");
+      if (m.users.get(user) !== key || pw !== "pw") return reply(401);
+      m.tokens++;
+      return reply(200, { access_token: `t-${p[1]}`, expires_in: 3600 });
+    }
+    if (req.headers.authorization !== `Bearer t-${p[1]}` || req.headers["x-target-environment"] !== "sandbox") return reply(401);
+    if (req.method === "GET") { const o = m.orders.get(p[4]); return o ? reply(200, { ...o, status: m.answer, reason: m.answer === "FAILED" ? "APPROVAL_REJECTED" : undefined }) : reply(404); }
+    m.sent++;
+    if (m.lose === "request") return req.socket.destroy();
+    if (m.orders.has(ref)) return reply(409);
+    if (body.currency !== "EUR") return reply(400);
+    m.orders.set(ref, body);
+    if (m.lose === "answer") return req.socket.destroy();
+    reply(202);
+  });
+  await new Promise((r) => s.listen(0, "127.0.0.1", r));
+  m.url = `http://127.0.0.1:${s.address().port}`;
+  m.close = () => { s.closeAllConnections(); s.close(); };
+  return m;
+}
+// Restarts the app connected to the stand-in. checkEvery is long, so each test decides when to check.
+async function withMtn(work, checkEvery = 3600000) {
+  const mtn = await fakeMtn(), plain = server, plainBase = base;
+  server = createApp({ dbFile: ":memory:", mtn: { keys: SECRET, url: mtn.url }, checkEvery });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  // Pretends the payment was made some minutes ago, then checks with MTN.
+  const check = async (minutes = 1) => { server.db.prepare("UPDATE transactions SET created = ? WHERE status = 'waiting'").run(Date.now() - minutes * 60000); await server.waiting.run(); };
+  try { await work(mtn, check); assert.ok(audit(server.db)); }
+  finally { server.closeAllConnections(); await new Promise((r) => server.close(r)); mtn.close(); server = plain; base = plainBase; }
+}
+
 const PIN = "482915";
 let browser, server, base, n = 0;
 before(async () => { browser = await chromium.launch(); });
@@ -124,8 +172,8 @@ test("many payments at the same moment cannot overspend", async () => {
   const a = await person("LR", "886000001"), b = await person("LR", "886000002");
   await addMoney(a, "250", "LRD");
   const all = await Promise.all(Array.from({ length: 5 }, () => pay(a, { type: "send", to: "+231886000002", currency: "LRD", amount: "100" })));
-  assert.strictEqual(all.filter((x) => x.status === 200).length, 2);
-  assert.ok(all.filter((x) => x.status !== 200).every((x) => x.error === "not_enough"));
+  assert.strictEqual(all.filter((x) => x.status === "done").length, 2);
+  assert.ok(all.filter((x) => x.status !== "done").every((x) => x.error === "not_enough"));
   assert.strictEqual(await balance(a, "LRD"), 25000 - 20200);
   assert.strictEqual(await balance(b, "LRD"), 20000);
 });
@@ -135,7 +183,7 @@ test("limits are enforced for one payment and for the day", async () => {
   assert.strictEqual((await addMoney(a, "1000.01", "USD")).error, "over_limit");
   await addMoney(a, "1000", "USD"); await addMoney(a, "1000", "USD");
   assert.strictEqual((await addMoney(a, "501", "USD")).error, "over_day_limit");
-  assert.strictEqual((await addMoney(a, "500", "USD")).status, 200);
+  assert.strictEqual((await addMoney(a, "500", "USD")).status, "done");
 });
 
 test("a person pays exactly what they were shown, even if the rate changes", async () => {
@@ -146,7 +194,7 @@ test("a person pays exactly what they were shown, even if the rate changes", asy
   server.db.prepare("UPDATE rates SET micros = 500000 WHERE currency = 'EUR'").run();
   assert.strictEqual((await a("pay", { ...order, onceKey: key(), total: q.total, receive: q.receive })).error, "price_changed");
   assert.strictEqual(await balance(a, "USD"), 10000);
-  assert.strictEqual((await pay(a, order)).status, 200);
+  assert.strictEqual((await pay(a, order)).status, "done");
   assert.strictEqual(await balance(a, "EUR"), 500);
 });
 
@@ -196,6 +244,72 @@ test("an admin can freeze an account, and server files stay private", async () =
   assert.strictEqual((await client()("login", { phone: "886000002", country: "LR", pin: PIN })).error, "frozen");
   for (const p of ["/%2e%2e/server/config.js", "/..%2fserver%2fconfig.js", "/../data/money.db", "/nothing"]) assert.strictEqual((await fetch(base + p)).status, 404);
 });
+
+// ---------- MTN's test area ----------
+test("MTN: money is added only after MTN approves", () => withMtn(async (mtn, check) => {
+  const a = await person("LR", "886000001");
+  mtn.answer = "PENDING";
+  const tx = await addMoney(a, "150.50", "LRD");
+  assert.strictEqual(tx.status, "waiting");
+  assert.deepStrictEqual([...mtn.orders.values()][0], { amount: "150.50", currency: "EUR", externalId: tx.ref,
+    payer: { partyIdType: "MSISDN", partyId: "231886000001" }, payerMessage: `Navo Pay ${tx.ref}`, payeeNote: `Navo Pay ${tx.ref}` });
+  await check();
+  assert.strictEqual(await balance(a, "LRD"), 0);
+  mtn.answer = "SUCCESSFUL";
+  await check(); await check();
+  assert.strictEqual(await balance(a, "LRD"), 15050);
+  assert.strictEqual((await a(`transaction?id=${tx.id}`)).status, "done");
+  const b = await person("LR", "886000002");
+  assert.strictEqual((await b(`transaction?id=${tx.id}`)).status, 404, "other people cannot look");
+  assert.strictEqual(mtn.tokens, 1, "the token is reused");
+}));
+
+test("MTN: a withdrawal is set aside, then paid or given back in full", () => withMtn(async (mtn, check) => {
+  const a = await person("LR", "886000001");
+  await addMoney(a, "1000", "LRD"); await check();
+  const out = { type: "withdraw", method: "mobile", currency: "LRD", amount: "600" };
+  assert.strictEqual((await pay(a, out)).status, "waiting");
+  assert.strictEqual(await balance(a, "LRD"), 100000 - 60600);
+  assert.strictEqual((await pay(a, out)).error, "not_enough", "held money cannot be spent");
+  mtn.answer = "FAILED"; await check();
+  assert.strictEqual(await balance(a, "LRD"), 100000);
+  assert.deepStrictEqual((await a("history")).items.map((x) => x.status), ["failed", "done"]);
+  mtn.answer = "SUCCESSFUL"; await pay(a, out); await check();
+  assert.strictEqual(await balance(a, "LRD"), 100000 - 60600);
+  assert.strictEqual(server.db.prepare("SELECT balance FROM wallets WHERE owner = 'hold'").get().balance, 0);
+  assert.strictEqual(server.db.prepare("SELECT balance FROM wallets WHERE owner = 'fees'").get().balance, 600);
+}));
+
+test("MTN: lost messages never pay twice or lose money", () => withMtn(async (mtn, check) => {
+  const a = await person("LR", "886000001");
+  mtn.lose = "answer"; // MTN got it, but we never heard back.
+  assert.strictEqual((await addMoney(a, "100", "LRD")).status, "waiting");
+  mtn.lose = null; await check();
+  assert.strictEqual(await balance(a, "LRD"), 10000);
+  assert.strictEqual(mtn.sent, 1);
+  mtn.lose = "request"; // MTN never got it: it is sent again with the same reference.
+  await addMoney(a, "100", "LRD");
+  mtn.lose = null; await check(); await check();
+  assert.strictEqual(await balance(a, "LRD"), 20000);
+  assert.strictEqual(mtn.orders.size, 2);
+  mtn.lose = "request"; // It never gets through: the withdrawal is given back.
+  await pay(a, { type: "withdraw", method: "mobile", currency: "LRD", amount: "100" });
+  const sent = mtn.sent;
+  await check(12);
+  assert.strictEqual(mtn.sent, sent, "not sent again after 10 minutes");
+  assert.strictEqual(await balance(a, "LRD"), 9900);
+  server.waiting.nextCheck.clear(); await check(16);
+  assert.strictEqual(await balance(a, "LRD"), 20000, "given back in full");
+}));
+
+test("MTN: tapping twice asks MTN once, and other methods stay simulated", () => withMtn(async (mtn) => {
+  const a = await person("LR", "886000001"), onceKey = key();
+  const order = { type: "deposit", method: "mobile", currency: "LRD", amount: "100" };
+  await Promise.all([1, 2, 3].map(() => pay(a, order, { onceKey })));
+  assert.strictEqual(mtn.sent, 1);
+  assert.strictEqual((await pay(a, { ...order, method: "bank" })).status, "done");
+  assert.strictEqual(mtn.sent, 1);
+}));
 
 // ---------- The app itself ----------
 async function phone(options = {}) {
@@ -255,6 +369,24 @@ test("two people in different countries use the app", async () => {
   await b.getByText("Musu Kollie").waitFor();
   assert.deepStrictEqual([...a.errors, ...b.errors], []);
 });
+
+test("MTN: the app shows waiting, then the answer", () => withMtn(async (mtn) => {
+  mtn.answer = "PENDING";
+  const a = await phone();
+  await signUp(a, "Musu Kollie", "LR", "0886000001");
+  for (const [answer, title] of [["SUCCESSFUL", "Done"], ["FAILED", "Not completed"]]) {
+    mtn.answer = "PENDING";
+    await press(a, "Add money");
+    await a.getByLabel("Amount").fill("500");
+    await press(a, "Continue"); await press(a, "Confirm");
+    await a.getByRole("heading", { name: "Waiting for approval" }).waitFor();
+    mtn.answer = answer;
+    await a.getByRole("heading", { name: title }).waitFor();
+    await press(a, "Home");
+    assert.match(await a.locator(".total").innerText(), /500\.00/);
+  }
+  assert.deepStrictEqual(a.errors, []);
+}, 100));
 
 test("every language fits a small phone, and Arabic reads right to left", async () => {
   const page = await phone({ viewport: { width: 320, height: 640 } });

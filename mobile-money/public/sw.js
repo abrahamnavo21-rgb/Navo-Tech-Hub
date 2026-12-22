@@ -1,5 +1,5 @@
 // Lets the app open without internet. Money data (/api) is never stored.
-const CACHE = "navo-pay-1";
+const CACHE = "navo-pay-2";
 const FILES = ["./", "css/app.css", "js/words.js", "js/app.js", "app.webmanifest", "icons/icon.svg", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));

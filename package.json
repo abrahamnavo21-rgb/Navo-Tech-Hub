@@ -6,7 +6,7 @@
   "scripts": {
     "start": "npx --yes serve -l 8080 .",
     "test": "node --test tests/site.test.js tests/worker.test.js tests/agent.test.js tests/avatar.test.js tests/engine.test.js tests/money.test.js",
-    "money": "node mobile-money/server/index.js",
+    "money": "node --env-file-if-exists=mobile-money/.env mobile-money/server/index.js",
     "money:admin": "node mobile-money/server/make-admin.js"
   },
   "devDependencies": {

@@ -31,6 +31,35 @@ and send money between them.
 `npm run money:admin -- +231886000000` (your number) and start it again.
 The Admin button is in Profile.
 
+## Connect MTN's free test area
+Without this, adding and withdrawing money is simulated. With it, the "Mobile
+money" choice goes through MTN MoMo's test system. **Still no real money.**
+
+1. Sign up free at https://momodeveloper.mtn.com
+2. Under **Products**, subscribe to **Collections** (add money) and
+   **Disbursements** (withdraw). Each gives you a **primary key**.
+3. Give the app the keys, in one of two ways. **Never** put them in a file on
+   GitHub or in a chat.
+   - **Codespaces:** GitHub → your photo → Settings → Codespaces → New secret.
+     Add `MTN_COLLECTION_KEY` and `MTN_DISBURSEMENT_KEY`, allow this
+     repository, then stop and restart the codespace.
+   - **Your computer:** make a file `mobile-money/.env` (Git ignores it):
+     ```
+     MTN_COLLECTION_KEY=your-key
+     MTN_DISBURSEMENT_KEY=your-key
+     ```
+4. Run `npm run money`. It should say `add money connected, withdraw connected`.
+
+Good to know:
+- MTN's test area accepts only euros, so LRD 500 is sent to it as "EUR 500".
+  The app itself still shows LRD.
+- No phone rings: MTN's test system answers by itself.
+- To see a refusal, register an account in Sweden with one of MTN's test
+  numbers, such as `46733123451`. Type it as `733123451`.
+- The app sends the account's phone number to MTN, so use made-up numbers.
+- If payments stay "Waiting", read the messages in the terminal. "answered 401"
+  means a key is wrong.
+
 ## Change things
 | What | Where |
 |---|---|
@@ -65,9 +94,9 @@ Do not use this with real money until all of these are done:
 1. **Licence.** Moving money for the public needs a licence, or a licensed
    partner, in each country. For Liberia, see [LIBERIA.md](LIBERIA.md).
    Start with one or two countries.
-2. **Payment partner.** Deposits and withdrawals are simulated in `pay()` in
-   `server/ledger.js`. Real networks answer later, not at once, so this needs a
-   "waiting" state and signed confirmations from the partner.
+2. **Payment partner.** The MTN connection (`server/mtn.js`) works only with
+   MTN's test area. Going live needs MTN's approval, live keys and a review of
+   this code. Bank, card and cash are still simulated.
 3. **Phone check.** The app does not yet send an SMS code, so anyone can
    register any number. There is also no "forgot my PIN".
 4. **Identity checks** (KYC), sanctions screening and fraud monitoring.

@@ -25,7 +25,8 @@ function openDb(file) {
       token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id),
       created INTEGER NOT NULL, seen INTEGER NOT NULL);
 
-    -- owner is a user id, or 'cash' (outside world), 'fees', 'fx' (exchange).
+    -- owner is a user id, or 'cash' (outside world), 'fees', 'fx' (exchange),
+    -- or 'hold' (withdrawals waiting for an answer from the network).
     -- The database itself refuses to let a person's balance go below zero.
     CREATE TABLE IF NOT EXISTS wallets (
       id INTEGER PRIMARY KEY, owner TEXT NOT NULL, currency TEXT NOT NULL,
@@ -63,7 +64,17 @@ function openDb(file) {
 
     CREATE TABLE IF NOT EXISTS admin_log (
       id INTEGER PRIMARY KEY, admin_id INTEGER NOT NULL, action TEXT NOT NULL, created INTEGER NOT NULL);
+
+    CREATE TABLE IF NOT EXISTS settings (name TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
+  // Databases made before networks were connected get the new columns here.
+  if (!db.prepare("PRAGMA table_info(transactions)").all().some((c) => c.name === "status")) {
+    db.exec(`
+      ALTER TABLE transactions ADD COLUMN status TEXT NOT NULL DEFAULT 'done' CHECK (status IN ('waiting','done','failed'));
+      ALTER TABLE transactions ADD COLUMN provider_ref TEXT;
+      ALTER TABLE transactions ADD COLUMN reason TEXT;`);
+  }
+  db.exec("CREATE INDEX IF NOT EXISTS tx_waiting ON transactions (id) WHERE status = 'waiting'");
   const seed = db.prepare("INSERT OR IGNORE INTO rates VALUES (?, ?)");
   for (const [c, r] of Object.entries(SAMPLE_RATES)) seed.run(c, Math.round(r * 1e6));
   return db;

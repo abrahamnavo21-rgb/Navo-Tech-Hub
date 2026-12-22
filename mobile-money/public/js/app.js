@@ -27,7 +27,7 @@
   const ICONS = {
     send: "M5 19 19 5M9 5h10v10", request: "M19 5 5 19M15 19H5V9", deposit: "M12 5v14M5 12h14", withdraw: "M12 4v11M7 11l5 5 5-5M5 20h14",
     convert: "M4 8h15l-4-4M20 16H5l4 4", home: "M4 11l8-7 8 7v9H4z", history: "M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18",
-    profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0", done: "M5 13l5 5L19 7",
+    profile: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0", done: "M5 13l5 5L19 7", failed: "M6 6l12 12M18 6 6 18",
   };
   function icon(name) {
     const NS = "http://www.w3.org/2000/svg";
@@ -73,7 +73,7 @@
 
   function show(tab, ...content) {
     screenId++;
-    $("app").replaceChildren(...content.flat().filter(Boolean));
+    $("app").replaceChildren(...content.flat(2).filter(Boolean));
     $("tabs").hidden = !me;
     $("tabs").replaceChildren(...[["home", home], ["history", history], ["profile", profile]].map(([name, go]) =>
       h("button", { type: "button", onclick: go, "aria-current": tab === name ? "page" : null }, icon(name), t(name))));
@@ -187,7 +187,8 @@
   });
 
   const list = (items, back) => h("ul", { className: "list" }, items.map((x) => h("li", {}, h("button", { type: "button", className: "item", onclick: () => receipt(x, back) },
-    h("span", {}, x.other?.name || t(x.type), h("div", { className: "muted" }, `${t(x.type)} · ${when(x.created)}`)),
+    h("span", {}, x.other?.name || t(x.type), h("div", { className: "muted" }, `${t(x.type)} · ${when(x.created)}`), x.status !== "done" && h("div", { className: x.status }, t(x.status))),
+    x.status === "failed" ? h("s", {}, ltr(moneyText(x.amount, x.currency))) :
     ["received", "deposit"].includes(x.type) ? h("span", { className: "plus" }, ltr(`+${moneyText(x.receive, x.receiveCurrency)}`)) : h("span", {}, ltr(`−${moneyText(x.total, x.currency)}`))))));
 
   const history = () => load(() => api("history"), ({ items }) => {
@@ -275,17 +276,30 @@
       x.note && [t("note"), x.note], [t("date"), when(x.created)], [t("reference"), ltr(x.ref)],
     ];
     const share = async () => {
-      const text = [`${config.appName} · ${t("receipt")} (${t("testMode")})`, t(x.type), ...rows.filter(Boolean).map(([k, v]) =>
+      const text = [`${config.appName} · ${t("receipt")} (${t("testMode")})`, t(x.type), ...(x.status === "done" ? [] : [t(x.status)]), ...rows.filter(Boolean).map(([k, v]) =>
         `${k}: ${[v].flat().map((p) => (typeof p === "string" ? p : p.textContent || " ")).join("")}`)].join("\n");
       try {
         if (navigator.share) await navigator.share({ text });
         else { await navigator.clipboard.writeText(text); toast(t("copied")); }
       } catch { /* the person closed the share menu */ }
     };
-    show(null, isNew && h("div", { className: "done" }, icon("done")),
-      h("h1", { className: "center" }, isNew ? t("success") : t(x.type)),
+    const mark = x.status === "waiting" ? "history" : x.status;
+    show(null, (isNew || x.status !== "done") && h("div", { className: `done ${x.status}` }, icon(mark)),
+      h("h1", { className: "center" }, x.status !== "done" ? t(x.status) : isNew ? t("success") : t(x.type)),
+      x.status !== "done" && h("p", { className: "center", role: "status" }, t(`${x.status}Hint`)),
       h("div", { className: "stack" }, details(rows), h("button", { className: "wide", onclick: share }, t("share")),
         h("button", { className: "main", onclick: back }, t(isNew ? "home" : "back"))));
+    // While waiting, ask every 3 seconds until there is an answer or the person leaves.
+    if (x.status !== "waiting") return;
+    const id = screenId;
+    const look = async () => {
+      if (id !== screenId) return;
+      let now = x;
+      try { now = await api(`transaction?id=${x.id}`); } catch { /* no signal: try again */ }
+      if (id !== screenId) return;
+      if (now.status === "waiting") setTimeout(look, 3000); else receipt(now, back, isNew);
+    };
+    setTimeout(look, 3000);
   }
 
   // ---------- Profile ----------
@@ -308,8 +322,10 @@
     const act = (path, body) => async () => { try { await api(path, body); admin(search); } catch (e) { toast(errorText(e)); } };
     const rate = h("input", { name: "rate", inputMode: "decimal", dir: "ltr", value: s.rates[me.user.currency] });
     show("profile", backButton(profile), h("h1", {}, "Admin"),
-      details([["Accounts", String(s.users)], ["Transactions", String(s.payments)],
+      details([["Accounts", String(s.users)], ["Transactions", String(s.payments)], ["Waiting for a network", String(s.waiting)],
+        ["MTN test area", `Add money: ${s.mtn.deposit ? "connected" : "simulated"}. Withdraw: ${s.mtn.withdraw ? "connected" : "simulated"}.`],
         ["Ledger check", h("span", { className: s.ledgerOk ? "plus" : "error" }, s.ledgerOk ? "Balances match" : "PROBLEM: stop and investigate")]]),
+      s.failures.length > 0 && [h("h2", {}, "Latest failed payments"), details(s.failures.map((f) => [f.ref, `${f.type}: ${f.reason}`]))],
       h("h2", {}, "Money held for customers, and fees earned"),
       details(s.totals.map((x) => [x.currency, [money(x.held, x.currency), h("br"), "Fees ", money(x.fees, x.currency)]])),
       h("h2", {}, "Exchange rates (one US dollar buys)"),

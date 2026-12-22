@@ -6,6 +6,8 @@ const config = require("./config");
 const auth = require("./auth");
 const ledger = require("./ledger");
 const { openDb } = require("./db");
+const { createMtn } = require("./mtn");
+const { createWaiting } = require("./waiting");
 const { AppError } = require("./errors");
 const { COUNTRIES, CURRENCIES, normalizePhone } = require("./world");
 const { parseAmount } = require("./money");
@@ -14,8 +16,10 @@ const PUBLIC = path.join(__dirname, "..", "public");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".webmanifest": "application/manifest+json", ".png": "image/png", ".svg": "image/svg+xml" };
 
-function createApp({ dbFile, trustProxy = false } = {}) {
+function createApp({ dbFile, trustProxy = false, mtn = null, checkEvery } = {}) {
   const db = openDb(dbFile);
+  const provider = mtn && createMtn(db, mtn);
+  const waiting = provider && createWaiting(db, provider, { every: checkEvery });
   const hits = new Map();
 
   // At most `max` tries per `minutes` for each key.
@@ -75,7 +79,14 @@ function createApp({ dbFile, trustProxy = false } = {}) {
     "POST /api/quote": ({ user, body }) => publicQuote(ledger.quote(db, user, body)),
     "POST /api/pay": async ({ user, body }) => {
       if (body.type === "send" || body.type === "withdraw") await auth.verifyPin(db, user, body.pin);
-      return ledger.view(db, ledger.pay(db, user, body), user.id);
+      const { tx, created } = ledger.pay(db, user, body, provider?.supports);
+      if (created && tx.status === "waiting") await waiting.start(tx);
+      return ledger.view(db, ledger.getTx(db, tx.id), user.id);
+    },
+    "GET /api/transaction": ({ user, query }) => {
+      const tx = ledger.getTx(db, Number(query.get("id")) || 0);
+      if (!tx || (tx.user_id !== user.id && tx.to_user !== user.id)) throw new AppError(404, "not_found");
+      return ledger.view(db, tx, user.id);
     },
     "GET /api/history": ({ user, query }) => ({ items: ledger.history(db, user.id, query.get("before")) }),
     "POST /api/requests": ({ user, body }) => {
@@ -106,6 +117,9 @@ function createApp({ dbFile, trustProxy = false } = {}) {
         ledgerOk: ledger.audit(db),
         users: db.prepare("SELECT COUNT(*) AS n FROM users").get().n,
         payments: db.prepare("SELECT COUNT(*) AS n FROM transactions").get().n,
+        waiting: db.prepare("SELECT COUNT(*) AS n FROM transactions WHERE status = 'waiting'").get().n,
+        mtn: { deposit: Boolean(mtn?.keys.deposit), withdraw: Boolean(mtn?.keys.withdraw) },
+        failures: db.prepare("SELECT ref, type, reason FROM transactions WHERE status = 'failed' ORDER BY id DESC LIMIT 5").all(),
         totals: db.prepare(`SELECT currency, SUM(CASE WHEN owner NOT IN ('cash','fx','fees') THEN balance ELSE 0 END) AS held,
           SUM(CASE WHEN owner = 'fees' THEN balance ELSE 0 END) AS fees FROM wallets GROUP BY currency HAVING held > 0 OR fees > 0`).all(),
         people: db.prepare(`SELECT id, name, phone, country, status, role FROM users
@@ -176,7 +190,8 @@ function createApp({ dbFile, trustProxy = false } = {}) {
         .end(JSON.stringify({ error: known ? e.code : "server", info: known ? e.info : undefined }));
     }
   });
-  server.on("close", () => db.close());
+  server.on("close", () => { waiting?.stop(); db.close(); });
+  server.waiting = waiting;
   server.db = db;
   return server;
 }
@@ -209,8 +224,11 @@ const DEFAULT_DB = process.env.DB_FILE || path.join(__dirname, "..", "data", "mo
 
 if (require.main === module) {
   const port = Number(process.env.PORT) || 3000;
-  createApp({ dbFile: DEFAULT_DB, trustProxy: process.env.TRUST_PROXY === "1" }).listen(port, () => {
+  const keys = { deposit: process.env.MTN_COLLECTION_KEY?.trim(), withdraw: process.env.MTN_DISBURSEMENT_KEY?.trim() };
+  const mtn = keys.deposit || keys.withdraw ? { keys } : null;
+  createApp({ dbFile: DEFAULT_DB, trustProxy: process.env.TRUST_PROXY === "1", mtn }).listen(port, () => {
     console.log(`${config.appName} is running (TEST MODE, pretend money only): http://localhost:${port}`);
+    console.log(`MTN MoMo test area: add money ${keys.deposit ? "connected" : "simulated"}, withdraw ${keys.withdraw ? "connected" : "simulated"}`);
   });
 }
 

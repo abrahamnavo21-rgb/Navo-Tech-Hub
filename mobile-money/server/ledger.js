@@ -65,7 +65,9 @@ function shortName(name) {
 
 const METHODS = ["mobile", "bank", "card", "cash"];
 
-function pay(db, user, body) {
+// `waits` says whether an outside network must approve this kind of payment.
+// Returns { tx, created }; created is false when this is a repeat.
+function pay(db, user, body, waits = () => false) {
   const { onceKey } = body;
   if (typeof onceKey !== "string" || !/^[\w-]{16,64}$/.test(onceKey)) throw new AppError(400, "bad_request");
   const hash = sha(JSON.stringify([body.type, body.currency, body.amount, body.to, body.toCurrency, body.requestId, body.method, body.note]));
@@ -75,7 +77,7 @@ function pay(db, user, body) {
     const before = db.prepare("SELECT * FROM transactions WHERE user_id = ? AND once_key = ?").get(user.id, onceKey);
     if (before) {
       if (before.request_hash !== hash) throw new AppError(409, "bad_request");
-      return before;
+      return { tx: before, created: false };
     }
     if (getUser(db, user.id).status !== "active") throw new AppError(403, "frozen");
     const q = quote(db, user, body);
@@ -88,19 +90,24 @@ function pay(db, user, body) {
       // Money in and money out each have their own daily limit.
       const types = q.type === "deposit" ? "('deposit')" : "('send','withdraw')";
       const used = db.prepare(`SELECT COALESCE(SUM(usd_cents), 0) AS n FROM transactions
-        WHERE user_id = ? AND created > ? AND type IN ${types}`).get(user.id, Date.now() - 86400000).n;
+        WHERE user_id = ? AND created > ? AND status <> 'failed' AND type IN ${types}`).get(user.id, Date.now() - 86400000).n;
       if (used + q.usdCents > config.limits.perDay * 100) throw new AppError(400, "over_day_limit", { usd: config.limits.perDay });
     }
 
     const mine = wallet(db, user.id, q.currency);
+    const waiting = outside && waits(q.type, body.method);
     const lines = [];
     const add = (w, amount) => { if (amount) lines.push({ w, amount }); };
     const system = (name, currency) => wallet(db, name, currency, true);
-    if (q.type === "deposit") {
+    if (q.type !== "deposit" && mine.balance < q.total) throw new AppError(400, "not_enough");
+    if (waiting) {
+      // Money in: nothing moves until the network says yes. Money out: set it
+      // aside now, so it cannot be spent twice.
+      if (q.type === "withdraw") { add(mine, -q.total); add(system("hold", q.currency), q.total); }
+    } else if (q.type === "deposit") {
       add(system("cash", q.currency), -q.total);
       add(mine, q.amount);
     } else {
-      if (mine.balance < q.total) throw new AppError(400, "not_enough");
       add(mine, -q.total);
       const target = q.type === "withdraw" ? system("cash", q.currency)
         : wallet(db, q.type === "send" ? q.toUserId : user.id, q.receiveCurrency, true);
@@ -110,17 +117,38 @@ function pay(db, user, body) {
       }
       add(target, q.receive);
     }
-    add(system("fees", q.currency), q.fee);
+    if (!waiting) add(system("fees", q.currency), q.fee);
 
     const note = String(body.note ?? "").replace(/\p{C}/gu, " ").trim().slice(0, 100) || null;
     const { lastInsertRowid } = db.prepare(`INSERT INTO transactions
-      (ref, type, user_id, to_user, amount, currency, fee, receive, receive_currency, usd_cents, method, note, created, once_key, request_hash)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      (ref, type, user_id, to_user, amount, currency, fee, receive, receive_currency, usd_cents, method, note, created, once_key, request_hash, status, provider_ref)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
       .run("NP" + crypto.randomBytes(6).toString("hex").toUpperCase(), q.type, user.id, q.toUserId, q.amount, q.currency, q.fee,
-        q.receive, q.receiveCurrency, q.usdCents, outside ? body.method : null, note, Date.now(), onceKey, hash);
+        q.receive, q.receiveCurrency, q.usdCents, outside ? body.method : null, note, Date.now(), onceKey, hash,
+        waiting ? "waiting" : "done", waiting ? crypto.randomUUID() : null);
     post(db, lastInsertRowid, lines);
     if (q.request) db.prepare("UPDATE requests SET status = 'paid' WHERE id = ?").run(q.request.id);
-    return db.prepare("SELECT * FROM transactions WHERE id = ?").get(lastInsertRowid);
+    return { tx: getTx(db, lastInsertRowid), created: true };
+  });
+}
+
+const getTx = (db, id) => db.prepare("SELECT * FROM transactions WHERE id = ?").get(id);
+
+// The network answered. Finishes a waiting payment, once only.
+function settle(db, txId, success, reason = null) {
+  return atomic(db, () => {
+    const tx = getTx(db, txId);
+    if (tx.status !== "waiting") return;
+    const total = tx.amount + tx.fee;
+    const w = (owner) => wallet(db, owner, tx.currency, true);
+    const fees = tx.fee ? [{ w: w("fees"), amount: tx.fee }] : [];
+    let lines = [];
+    if (tx.type === "deposit" && success) lines = [{ w: w("cash"), amount: -total }, { w: w(tx.user_id), amount: tx.amount }, ...fees];
+    if (tx.type === "withdraw") {
+      lines = [{ w: w("hold"), amount: -total }, ...(success ? [{ w: w("cash"), amount: tx.receive }, ...fees] : [{ w: w(tx.user_id), amount: total }])];
+    }
+    post(db, txId, lines);
+    db.prepare("UPDATE transactions SET status = ?, reason = ? WHERE id = ?").run(success ? "done" : "failed", reason, txId);
   });
 }
 
@@ -140,7 +168,7 @@ function view(db, tx, userId) {
   const incoming = tx.type === "send" && tx.user_id !== userId;
   const other = tx.type === "send" ? getUser(db, incoming ? tx.user_id : tx.to_user) : null;
   const base = {
-    id: tx.id, ref: tx.ref, type: incoming ? "received" : tx.type, created: tx.created, note: tx.note, method: tx.method,
+    id: tx.id, ref: tx.ref, type: incoming ? "received" : tx.type, created: tx.created, note: tx.note, method: tx.method, status: tx.status,
     other: other && { name: incoming ? other.name : shortName(other.name), phone: other.phone },
     receive: tx.receive, receiveCurrency: tx.receive_currency,
   };
@@ -160,4 +188,4 @@ function audit(db) {
   return wrongWallets === 0 && wrongTotals === 0;
 }
 
-module.exports = { quote, pay, view, history, audit, getRates, getUser, wallet, shortName };
+module.exports = { quote, pay, settle, getTx, view, history, audit, getRates, getUser, wallet, shortName };

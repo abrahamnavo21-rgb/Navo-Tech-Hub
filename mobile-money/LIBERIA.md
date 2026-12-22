@@ -25,7 +25,7 @@ of Liberia (CBL)** before you spend money. This is not legal advice.
   and Orange Money. Banks and nine licensed fintechs are due to join from
   mid-January 2027, after technical and regulatory checks. Joining it directly
   or through a member could reach both networks with one connection.
-- **MTN MoMo API** lists Liberia as `mtnliberia`, with LRD as its currency. It
+- **MTN MoMo API** (test area built in, see README) lists Liberia as `mtnliberia`, with LRD as its currency. It
   has a free test area. US dollar support is not confirmed: ask MTN.
 - **Orange Money Liberia**: no public details found. Ask its business team.
 

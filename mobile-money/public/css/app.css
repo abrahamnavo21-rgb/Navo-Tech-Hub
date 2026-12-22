@@ -73,6 +73,10 @@ dt { color: var(--muted); }
 dd { margin: 0; text-align: end; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .done { width: 64px; height: 64px; border-radius: 50%; background: var(--good); color: var(--bg); display: grid; place-items: center; margin: 12px auto; }
 .done svg { width: 34px; height: 34px; stroke-width: 3; }
+.done.waiting { background: var(--warn); }
+.done.failed { background: var(--bad); }
+.item .waiting { color: var(--warn); font-size: .92rem; }
+.item .failed { color: var(--bad); font-size: .92rem; }
 .center { text-align: center; }
 
 #tabs { position: fixed; inset: auto 0 0; background: var(--surface); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
