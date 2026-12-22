@@ -99,6 +99,12 @@
       v(Math.sin(240 * RAD), 0, Math.cos(240 * RAD))],
     pyr: cone(3, 68.2 * RAD),                                        // 107°, like ammonia
     tetra: [v(0, 0, 1), ...cone(3, 109.47 * RAD).map((p) => v(p.x, p.y, -Math.abs(p.z)))],
+    // Five cannot be spread evenly over a sphere, so they split into two
+    // groups: three round the waist, one straight up, one straight down.
+    // Those two sorts of position are not equivalent, which is the point.
+    bipyr: [v(0, 0, 1), v(0, 0, -1), ...cone(3, Math.PI / 2)],
+    // Four in a square, left over when six positions lose two to spare pairs.
+    square: [v(1, 0, 0), v(-1, 0, 0), v(0, 1, 0), v(0, -1, 0)],
     oct: [v(0, 0, 1), v(0, 0, -1), v(1, 0, 0), v(-1, 0, 0), v(0, 1, 0), v(0, -1, 0)]
   };
   // One atom on its own still needs a list to take a slot from.
@@ -183,10 +189,21 @@
     const flat = !!bondOrders;
     const side = bondLength(el, el, 1) * (flat ? 0.92 : 1);
     const r = side / (2 * Math.sin(Math.PI / count));
+
+    // How far each atom sits out of the ring's plane.
+    //
+    // Three atoms always lie in a plane, so a three-ring cannot buckle at all:
+    // its angles are stuck at 60 degrees, which is what makes it so strained.
+    // An even ring can alternate up and down the whole way round, which is the
+    // chair. An odd ring larger than three cannot alternate evenly, so it
+    // lifts a single atom instead: the shape chemists call an envelope.
+    const pucker = count === 3 ? () => 0
+      : count % 2 === 0 ? (i) => (i % 2 ? 0.25 : -0.25)
+        : (i) => (i === count - 1 ? 0.35 : 0);
     const lifts = [];
     for (let i = 0; i < count; i++) {
       const a = i * 2 * Math.PI / count;
-      const lift = flat ? 0 : (i % 2 ? 0.25 : -0.25);
+      const lift = flat ? 0 : pucker(i);
       lifts.push(lift);
       atoms.push({ el, x: Math.cos(a) * r, y: Math.sin(a) * r, z: lift });
       bonds.push({ a: i, b: (i + 1) % count, order: bondOrders ? bondOrders[i % bondOrders.length] : 1 });
@@ -194,7 +211,10 @@
     for (let i = 0; i < count; i++) {
       const a = i * 2 * Math.PI / count;
       const out = v(Math.cos(a), Math.sin(a), 0);
-      const extras = outer[i] || outer[0] || [];
+      // One entry means every position round the ring carries the same thing,
+      // as in benzene. Otherwise each position is spelled out, so a ring with
+      // something hanging off it cannot quietly repeat that something.
+      const extras = (outer.length === 1 ? outer[0] : outer[i]) || [];
       // Two of them on a buckled ring: one straight up or down (chemists call
       // that one axial), one pushed outwards (equatorial). On a flat ring there
       // is only one, and it lies in the plane.
@@ -204,8 +224,23 @@
         const dir = unit(extras.length > 1
           ? (k === 0 ? v(out.x * 0.3, out.y * 0.3, up) : v(out.x, out.y, -up * 0.35))
           : v(out.x, out.y, flat ? 0 : up * 0.3));
-        atoms.push({ el: spec.el, x: atoms[i].x + dir.x * d, y: atoms[i].y + dir.y * d, z: atoms[i].z + dir.z * d });
-        bonds.push({ a: i, b: atoms.length - 1, order: 1 });
+        const at = v(atoms[i].x + dir.x * d, atoms[i].y + dir.y * d, atoms[i].z + dir.z * d);
+        atoms.push({ el: spec.el, x: at.x, y: at.y, z: at.z });
+        const mine = atoms.length - 1;
+        bonds.push({ a: i, b: mine, order: 1 });
+
+        // Something hanging off the ring can carry hydrogens of its own: the
+        // O of an alcohol, the N of an amine, the carbon of a methyl group.
+        // They take up the room the ring is not using, pointing outwards.
+        for (let n = 0; n < (spec.h || 0); n++) {
+          const arms = shapeOf(spec);
+          // Swing the atom's own shape so its first arm points back at the
+          // ring, then take the arms after that for the hydrogens.
+          const own = swing(arms, arms[0], scale(dir, -1))[n + 1] || scale(dir, 1);
+          const hd = bondLength(spec.el, "H", 1);
+          atoms.push({ el: "H", x: at.x + own.x * hd, y: at.y + own.y * hd, z: at.z + own.z * hd });
+          bonds.push({ a: mine, b: atoms.length - 1, order: 1 });
+        }
       });
     }
     return centre({ atoms, bonds });
@@ -243,6 +278,13 @@
     { name: "Hydrogen", formula: "H2", group: "Everyday", shape: "Straight",
       about: "The smallest molecule there is. Lighter than air, and it burns into pure water.",
       recipe: [{ el: "H", geom: "lin" }, { el: "H", to: 0, geom: "lin" }] },
+    { name: "Carbon monoxide", formula: "CO", group: "Everyday", shape: "Straight",
+      about: "Made when something burns without enough air. It has no smell at all, which is exactly what makes it so dangerous.",
+      recipe: [{ el: "C", geom: "lin" }, { el: "O", to: 0, order: 3, geom: "lin" }] },
+    { name: "Laughing gas", formula: "N2O", group: "Everyday", shape: "Straight",
+      about: "Nitrous oxide. A dentist's painkiller, a racing car's extra kick, and the gas that puffs up squirty cream.",
+      recipe: [{ el: "N", geom: "lin" }, { el: "N", to: 0, order: 2, geom: "lin" },
+        { el: "O", to: 1, order: 2, geom: "lin" }] },
 
     // --- Around the house
     { name: "Ammonia", formula: "NH3", group: "House", shape: "Pyramid",
@@ -257,23 +299,56 @@
     { name: "Hydrogen peroxide", formula: "H2O2", group: "House", shape: "Twist",
       about: "Water with one extra oxygen, and that extra one makes it bleach hair and fizz on a cut.",
       recipe: [{ el: "O", geom: "bent", h: 1 }, { el: "O", to: 0, geom: "bent", h: 1 }] },
-    { name: "Hydrochloric acid", formula: "HCl", group: "House", shape: "Pair",
-      about: "The acid in your own stomach, strong enough to dissolve dinner.",
-      recipe: [{ el: "Cl", geom: "lin", h: 1 }] },
+    { name: "Rubbing alcohol", formula: "C3H8O", group: "House", shape: "Branch",
+      about: "Isopropyl alcohol, the wipe that cleans a cut or a screen. The chain forks, with the oxygen on the middle carbon rather than the end.",
+      recipe: [{ el: "C", geom: "tetra", h: 3 }, { el: "C", to: 0, geom: "tetra", h: 1 },
+        { el: "C", to: 1, geom: "tetra", h: 3 }, { el: "O", to: 1, geom: "bent", h: 1 }] },
+    { name: "Antifreeze", formula: "C2H6O2", group: "House", shape: "Chain",
+      about: "Ethylene glycol. An oxygen on each end of a short chain, which lets it grip water so well that the mixture will not freeze.",
+      recipe: [{ el: "C", geom: "tetra", h: 2 }, { el: "C", to: 0, geom: "tetra", h: 2 },
+        { el: "O", to: 0, geom: "bent", h: 1 }, { el: "O", to: 1, geom: "bent", h: 1 }] },
+    { name: "Glycerol", formula: "C3H8O3", group: "House", shape: "Chain",
+      about: "Three carbons, each with an oxygen. It is the sweet, syrupy part of soap, moisturiser and icing.",
+      recipe: [{ el: "C", geom: "tetra", h: 2 }, { el: "C", to: 0, geom: "tetra", h: 1 },
+        { el: "C", to: 1, geom: "tetra", h: 2 }, { el: "O", to: 0, geom: "bent", h: 1 },
+        { el: "O", to: 1, geom: "bent", h: 1 }, { el: "O", to: 2, geom: "bent", h: 1 }] },
     { name: "Baking soda", formula: "NaHCO3", group: "House", shape: "Flat middle",
       about: "Meet it with vinegar and it lets go of its carbon dioxide at once. That is the fizz, and it is what makes cakes rise.",
       recipe: [{ el: "C", geom: "trig" }, { el: "O", to: 0, order: 2, geom: "bent" },
         { el: "O", to: 0, geom: "bent", h: 1 }, { el: "O", to: 0, geom: "bent" },
         { el: "Na", to: 3, geom: "lin" }] },
-    { name: "Vinegar", formula: "CH3COOH", group: "House", shape: "Chain",
+    { name: "Vinegar", formula: "CH3COOH", group: "Acids and bases", shape: "Chain",
       about: "Acetic acid. The sour taste and the smell of a chip shop. The right-hand end lets go of one hydrogen, and that is what makes it an acid.",
       recipe: [{ el: "C", geom: "tetra", h: 3 }, { el: "C", to: 0, geom: "trig" },
         { el: "O", to: 1, order: 2, geom: "bent" }, { el: "O", to: 1, geom: "bent", h: 1 }] },
-    { name: "Sulfuric acid", formula: "H2SO4", group: "House", shape: "Tetrahedron",
+    { name: "Sulfuric acid", formula: "H2SO4", group: "Acids and bases", shape: "Tetrahedron",
       about: "The acid in a car battery. One of the most useful and most dangerous liquids ever made.",
       recipe: [{ el: "S", geom: "tetra" }, { el: "O", to: 0, order: 2, geom: "bent" },
         { el: "O", to: 0, order: 2, geom: "bent" }, { el: "O", to: 0, geom: "bent", h: 1 },
         { el: "O", to: 0, geom: "bent", h: 1 }] },
+    { name: "Hydrochloric acid", formula: "HCl", group: "Acids and bases", shape: "Pair",
+      about: "The acid in your own stomach, strong enough to dissolve dinner. In water the chlorine keeps both electrons and lets the hydrogen go, and that loose hydrogen is what makes it an acid.",
+      recipe: [{ el: "Cl", geom: "lin", h: 1 }] },
+    { name: "Nitric acid", formula: "HNO3", group: "Acids and bases", shape: "Flat middle",
+      about: "Fierce enough to dissolve copper. Lightning makes a little of it in the air, and rain carries it down to feed plants.",
+      recipe: [{ el: "N", geom: "trig" }, { el: "O", to: 0, order: 2, geom: "bent" },
+        { el: "O", to: 0, order: 2, geom: "bent" }, { el: "O", to: 0, geom: "bent", h: 1 }] },
+    { name: "Phosphoric acid", formula: "H3PO4", group: "Acids and bases", shape: "Tetrahedron",
+      about: "The tang in a cola. A phosphorus in the middle, holding four oxygens at the corners of a pyramid.",
+      recipe: [{ el: "P", geom: "tetra" }, { el: "O", to: 0, order: 2, geom: "bent" },
+        { el: "O", to: 0, geom: "bent", h: 1 }, { el: "O", to: 0, geom: "bent", h: 1 },
+        { el: "O", to: 0, geom: "bent", h: 1 }] },
+    { name: "Carbonic acid", formula: "H2CO3", group: "Acids and bases", shape: "Flat middle",
+      about: "What carbon dioxide turns into when it dissolves in water. It is the prickle in fizzy water, and it is slowly turning the sea sour.",
+      recipe: [{ el: "C", geom: "trig" }, { el: "O", to: 0, order: 2, geom: "bent" },
+        { el: "O", to: 0, geom: "bent", h: 1 }, { el: "O", to: 0, geom: "bent", h: 1 }] },
+    { name: "Formic acid", formula: "CH2O2", group: "Acids and bases", shape: "Flat",
+      about: "The sting in an ant bite and in a nettle. The simplest acid a carbon can make.",
+      recipe: [{ el: "C", geom: "trig", h: 1 }, { el: "O", to: 0, order: 2, geom: "bent" },
+        { el: "O", to: 0, geom: "bent", h: 1 }] },
+    { name: "Caustic soda", formula: "NaOH", group: "Acids and bases", shape: "Pair",
+      about: "Sodium hydroxide, the opposite of an acid. It unblocks drains by turning fat into soap, and it will do the same to skin.",
+      recipe: [{ el: "O", geom: "bent", h: 1 }, { el: "Na", to: 0, geom: "lin" }] },
 
     // --- Carbon chains
     { name: "Ethane", formula: "C2H6", group: "Carbon chains", shape: "Chain",
@@ -313,6 +388,21 @@
       recipe: [{ el: "C", geom: "trig" }, { el: "O", to: 0, order: 2, geom: "bent" },
         { el: "C", to: 0, geom: "tetra", h: 3 }, { el: "C", to: 0, geom: "tetra", h: 3 }] },
 
+    { name: "Propene", formula: "C3H6", group: "Carbon chains", shape: "Flat end",
+      about: "A three-carbon chain with one double bond. Millions of these are joined end to end to make polypropylene, the plastic of bottle caps and chairs.",
+      recipe: [{ el: "C", geom: "trig", h: 2 }, { el: "C", to: 0, order: 2, geom: "trig", h: 1 },
+        { el: "C", to: 1, geom: "tetra", h: 3 }] },
+    { name: "Acetaldehyde", formula: "C2H4O", group: "Carbon chains", shape: "Flat end",
+      about: "What your body turns alcohol into before it can get rid of it. It is also the smell of a very ripe apple.",
+      recipe: [{ el: "C", geom: "tetra", h: 3 }, { el: "C", to: 0, geom: "trig", h: 1 },
+        { el: "O", to: 1, order: 2, geom: "bent" }] },
+    { name: "Methylamine", formula: "CH5N", group: "Carbon chains", shape: "Chain",
+      about: "Methane with a nitrogen in place of one hydrogen. It is the smell of old fish, and the first step towards every protein there is.",
+      recipe: [{ el: "C", geom: "tetra", h: 3 }, { el: "N", to: 0, geom: "pyr", h: 2 }] },
+    { name: "Hydrogen cyanide", formula: "HCN", group: "Carbon chains", shape: "Straight",
+      about: "A carbon gripping a nitrogen three times over, with one hydrogen on the end. Famously deadly, and it smells faintly of almonds.",
+      recipe: [{ el: "C", geom: "lin", h: 1 }, { el: "N", to: 0, order: 3, geom: "lin" }] },
+
     // --- Rings
     { name: "Benzene", formula: "C6H6", group: "Rings", shape: "Flat ring",
       about: "Six carbons in a perfect flat hexagon. The spare electrons are not stuck in one place: they smear right around the ring like a doughnut.",
@@ -320,6 +410,24 @@
     { name: "Cyclohexane", formula: "C6H12", group: "Rings", shape: "Chair",
       about: "The same six carbons, but with no double bonds the ring cannot stay flat. It buckles into a shape chemists call a chair.",
       ring: { count: 6, el: "C", orders: null, outer: [[{ el: "H" }, { el: "H" }]] } },
+    { name: "Cyclopentane", formula: "C5H10", group: "Rings", shape: "Envelope",
+      about: "A ring of five. It very nearly lies flat, with one carbon lifted out of line like the flap of an envelope.",
+      ring: { count: 5, el: "C", orders: null, outer: [[{ el: "H" }, { el: "H" }]] } },
+    { name: "Cyclopropane", formula: "C3H6", group: "Rings", shape: "Triangle",
+      about: "Three carbons forced into a triangle. Carbon wants its bonds about 109 degrees apart and here they are bent to 60, so the ring is under strain and springs open easily.",
+      ring: { count: 3, el: "C", orders: null, outer: [[{ el: "H" }, { el: "H" }]] } },
+    { name: "Phenol", formula: "C6H6O", group: "Rings", shape: "Ring and tail",
+      about: "Benzene with one hydrogen swapped for an oxygen and a hydrogen. The first antiseptic ever used in surgery, and it still smells of old hospitals.",
+      ring: { count: 6, el: "C", orders: [2, 1], outer: [[{ el: "O", geom: "bent", h: 1 }],
+        [{ el: "H" }], [{ el: "H" }], [{ el: "H" }], [{ el: "H" }], [{ el: "H" }]] } },
+    { name: "Toluene", formula: "C7H8", group: "Rings", shape: "Ring and tail",
+      about: "Benzene wearing one carbon like a hat. It is the smell of paint stripper and permanent markers.",
+      ring: { count: 6, el: "C", orders: [2, 1], outer: [[{ el: "C", geom: "tetra", h: 3 }],
+        [{ el: "H" }], [{ el: "H" }], [{ el: "H" }], [{ el: "H" }], [{ el: "H" }]] } },
+    { name: "Aniline", formula: "C6H7N", group: "Rings", shape: "Ring and tail",
+      about: "Benzene with a nitrogen on it. Nearly every bright dye in your clothes was built starting from this one molecule.",
+      ring: { count: 6, el: "C", orders: [2, 1], outer: [[{ el: "N", geom: "pyr", h: 2 }],
+        [{ el: "H" }], [{ el: "H" }], [{ el: "H" }], [{ el: "H" }], [{ el: "H" }]] } },
 
     // --- Life
     { name: "Glucose", formula: "C6H12O6", group: "Life", shape: "Chain",
@@ -372,6 +480,22 @@
       about: "Sand, quartz and glass. In real sand each silicon shares its oxygens with its neighbours, on and on, which is why a grain is so hard.",
       recipe: [{ el: "Si", geom: "lin" }, { el: "O", to: 0, order: 2, geom: "lin" },
         { el: "O", to: 0, order: 2, geom: "lin" }] },
+    { name: "Phosphorus pentachloride", formula: "PCl5", group: "Odd shapes", shape: "Two pyramids",
+      about: "Five is an awkward number. Three chlorines sit round the waist and two more go straight up and down, so not every corner of this molecule is the same.",
+      recipe: [{ el: "P", geom: "bipyr" }, { el: "Cl", to: 0, geom: "lin" }, { el: "Cl", to: 0, geom: "lin" },
+        { el: "Cl", to: 0, geom: "lin" }, { el: "Cl", to: 0, geom: "lin" }, { el: "Cl", to: 0, geom: "lin" }] },
+    { name: "Xenon tetrafluoride", formula: "XeF4", group: "Odd shapes", shape: "Flat square",
+      about: "Xenon was supposed to react with nothing at all. It holds six positions, two of them taken by spare pairs above and below, which leaves the four fluorines in a flat square.",
+      recipe: [{ el: "Xe", geom: "square" }, { el: "F", to: 0, geom: "lin" }, { el: "F", to: 0, geom: "lin" },
+        { el: "F", to: 0, geom: "lin" }, { el: "F", to: 0, geom: "lin" }] },
+    { name: "Sulfur trioxide", formula: "SO3", group: "Odd shapes", shape: "Flat triangle",
+      about: "Three oxygens in a flat triangle round a sulfur. Meet it with water and it becomes sulfuric acid, which is how acid rain is made.",
+      recipe: [{ el: "S", geom: "trig" }, { el: "O", to: 0, order: 2, geom: "bent" },
+        { el: "O", to: 0, order: 2, geom: "bent" }, { el: "O", to: 0, order: 2, geom: "bent" }] },
+    { name: "Chloroform", formula: "CHCl3", group: "Odd shapes", shape: "Tetrahedron",
+      about: "Methane with three of its hydrogens swapped for chlorine. The anaesthetic of Victorian operating theatres, long since replaced by safer ones.",
+      recipe: [{ el: "C", geom: "tetra", h: 1 }, { el: "Cl", to: 0, geom: "lin" },
+        { el: "Cl", to: 0, geom: "lin" }, { el: "Cl", to: 0, geom: "lin" }] },
     { name: "Chloromethane", formula: "CH3Cl", group: "Odd shapes", shape: "Tetrahedron",
       about: "Methane with one hydrogen swapped for a chlorine. Sea plants make millions of tonnes of it every year.",
       recipe: [{ el: "C", geom: "tetra", h: 3 }, { el: "Cl", to: 0, geom: "lin" }] }
@@ -387,9 +511,14 @@
 
   const GROUPS = [...new Set(MOLECULES.map((m) => m.group))];
 
+  // A name always means exactly one molecule. A formula need not: propene and
+  // cyclopropane are both C3H6, built from the same atoms in a different
+  // arrangement. So a name is tried first, and a formula gives the first
+  // molecule in the library that is made of those atoms.
   function molecule(key) {
     const k = String(key).trim().toLowerCase();
-    return MOLECULES.find((m) => m.formula.toLowerCase() === k || m.name.toLowerCase() === k);
+    return MOLECULES.find((m) => m.name.toLowerCase() === k)
+      || MOLECULES.find((m) => m.formula.toLowerCase() === k);
   }
 
   const API = { MOLECULES, GROUPS, molecule, colourOf, radiusOf, bondLength, build, ring, SHAPES };

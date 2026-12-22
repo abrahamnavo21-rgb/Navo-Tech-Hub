@@ -29,20 +29,23 @@ JavaScript, ready to host for free on GitHub Pages.
   - **Elements**: all 118, on a periodic table you can colour by family, by
     solid/liquid/gas or by when each one was found, with a spinning 3D atom
     showing its protons, neutrons and rings of electrons. Edit `chemistry/js/elements.js`
-  - **Molecules**: 38 molecules as 3D balls and sticks. Spin them, pull them
-    apart, and grow the atoms to their real size. The shapes are not typed in by
-    hand: each molecule is a short recipe and `chemistry/js/molecules.js` works
-    out where every atom goes, so adding one is two lines
+  - **Molecules**: 61 molecules as 3D balls and sticks, in seven groups. Spin
+    them, pull them apart, and grow the atoms to their real size. The shapes are
+    not typed in by hand: each molecule is a short recipe and
+    `chemistry/js/molecules.js` works out where every atom goes, from a flat
+    benzene ring to the strained triangle of cyclopropane, so adding one is two
+    lines
   - **Reactions**: 29 real reactions, from a gas cooker to photosynthesis, each
     balanced by the page itself and **drawn as the molecules themselves**, so a
     reaction can be read before a formula can. Edit `chemistry/js/reactions.js`
   - **Workbench**: type any formula to see it drawn, weighed and broken down, or
     any equation to have it balanced and drawn. Brackets and hydrates such as
     `CuSO4·5H2O` work
-  - **Lessons**: five narrated 3D films, about a minute each, built live from
-    the same models as the rest of the lab. Each reads itself aloud with
-    subtitles, and can be saved as a video file. A lesson is a plain list of
-    steps in `chemistry/js/lessons.js`, so writing one needs no 3D code
+  - **Lessons**: eight narrated 3D films, about a minute each and ten minutes
+    in all, built live from the same models as the rest of the lab. Each reads
+    itself aloud with subtitles, and can be saved as a video file. A lesson is a
+    plain list of steps in `chemistry/js/lessons.js`, so writing one needs no 3D
+    code
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)

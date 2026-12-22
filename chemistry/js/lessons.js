@@ -146,6 +146,89 @@
         { show: { molecule: "CH4" }, spin: true, aim: { x: -0.25, y: 0.5, zoom: 1 }, for: 5600,
           say: "Fuel, alcohol, vinegar, sugar, and you. All of it is carbon, holding hands four ways at once." }
       ]
+    },
+
+    // ---------------------------------------------------------------------
+    {
+      id: "acids",
+      title: "Acids, bases, and what happens when they meet",
+      about: "A loose hydrogen is the whole story: what makes lemons sour, soap slippery, and the two of them cancel out.",
+      steps: [
+        { chapter: "Acids, bases and what happens when they meet" },
+        { show: { molecule: "HCl" }, spin: true,
+          say: "This is hydrochloric acid, the acid in your own stomach. Just two atoms: a chlorine holding one hydrogen." },
+        { aim: { zoom: 1.6 }, for: 5200,
+          say: "In water, the chlorine keeps both of the electrons they were sharing and lets the bare hydrogen go. That loose hydrogen is what an acid really is." },
+        { show: { molecule: "CH3COOH" }, aim: { x: -0.25, y: 0.5, zoom: 1.1 },
+          say: "Vinegar does the same thing, but weakly. Only a few of these let go at any moment, which is why you can put it on chips and not in a car battery." },
+        { show: { molecule: "H2SO4" }, for: 5200,
+          say: "Sulfuric acid has two hydrogens to give away, and gives them up eagerly. That is what makes it the acid in a car battery, and far too strong for food." },
+        { show: { molecule: "NaOH" }, aim: { zoom: 1.5 },
+          say: "Now the opposite. Caustic soda is a base: instead of giving a hydrogen away, it is desperate to catch one." },
+        { show: { molecule: "NH3" }, spin: true, aim: { x: -0.3, y: 0.6, zoom: 1.3 },
+          say: "Ammonia is a base too. See that gap on top of the nitrogen, where the spare pair of electrons sits? A passing hydrogen can latch straight onto it." },
+        { show: { molecule: "H2O" }, aim: { x: -0.25, y: 0.5, zoom: 1.2 }, for: 6000,
+          say: "So what happens when an acid meets a base? The loose hydrogen from one lands on the other, and what comes out is water." },
+        { show: { molecule: "NaCl" }, spin: true,
+          say: "And whatever is left over pairs up as a salt. Hydrochloric acid and caustic soda make water and ordinary table salt: two dangerous things that cancel into dinner." },
+        { show: { molecule: "H2CO3" }, aim: { zoom: 1.1 }, for: 5400,
+          say: "One last acid, and it is everywhere. Carbon dioxide dissolved in water makes this, the prickle in fizzy water, and slowly, the souring of the sea." }
+      ]
+    },
+
+    // ---------------------------------------------------------------------
+    {
+      id: "noble",
+      title: "Why atoms bond at all",
+      about: "Six elements refuse to join anything. What they have is the clue to why everything else does.",
+      steps: [
+        { chapter: "Why atoms bond at all" },
+        { show: { element: 10 }, spin: true,
+          say: "This is neon. It is in the air you are breathing, and it does nothing at all: it makes no molecules, burns in nothing, reacts with nobody." },
+        { aim: { x: -0.6, y: 1.2, zoom: 1.3 }, for: 5600,
+          say: "Look at its electrons. Two on the inner ring, eight on the outer one. That outer ring is completely full, and a full outer ring is the most comfortable thing an atom can have." },
+        { show: { element: 2 },
+          say: "Helium is the same story with smaller numbers: one ring, two electrons, full. It will not react with anything either, which is why it is safe in a balloon." },
+        { show: { element: 11 }, aim: { x: -0.25, y: 0.5, zoom: 0.95 },
+          say: "Now sodium. Two, then eight, then one lonely electron rattling about on the outside. It is desperate to be rid of it." },
+        { show: { element: 17 }, for: 5200,
+          say: "And chlorine. Two, eight, and seven on the outside: one short of full. It is just as desperate to find one." },
+        { show: { molecule: "NaCl" }, spin: true, aim: { zoom: 1.5 }, for: 5600,
+          say: "Put them together and the answer is obvious. Sodium hands its spare electron to chlorine. Both end up with full outer rings, and now they are stuck to each other: that is table salt." },
+        { show: { molecule: "H2O" }, aim: { x: -0.3, y: 0.6, zoom: 1.3 },
+          say: "Sometimes neither atom will give one up, so they share instead. Each hydrogen shares its one electron with the oxygen, and everybody counts them as their own." },
+        { show: { molecule: "CH4" }, spin: true,
+          say: "Carbon is four short, so it shares with four hydrogens at once. Every molecule in this whole lab is atoms solving the same problem." },
+        { show: { element: 18 }, aim: { x: -0.25, y: 0.5, zoom: 0.95 }, for: 5600,
+          say: "And argon, with its outer ring full, has no problem to solve. It drifts through the world joining nothing. Being unreactive is not strange: it is what every other atom is trying to achieve." }
+      ]
+    },
+
+    // ---------------------------------------------------------------------
+    {
+      id: "rust",
+      title: "Why iron rusts and gold does not",
+      about: "The slow fire that eats bridges and ships, and the one metal that will not play.",
+      steps: [
+        { chapter: "Why iron rusts and gold does not" },
+        { show: { element: 26 }, spin: true,
+          say: "Iron. Twenty-six protons, and four rings of electrons, with the outer ones only loosely held." },
+        { show: { molecule: "O2" }, aim: { x: 0, y: 0, zoom: 1.4 }, spin: false,
+          say: "And oxygen, which spends its whole life trying to take electrons off other things." },
+        { show: { molecule: "H2O" }, aim: { x: -0.3, y: 0.6, zoom: 1.2 },
+          say: "Rust needs a third thing: water. Dry iron in dry air barely rusts at all, which is why iron tools survive for centuries in a desert." },
+        { show: { element: 26 }, spin: true, aim: { x: -0.25, y: 0.5, zoom: 0.9 }, for: 6000,
+          say: "The water lets the iron give its loose electrons away. Oxygen takes them, and what is left is iron oxide: the orange flaking stuff we call rust." },
+        { for: 5600,
+          say: "Here is the cruel part. Rust does not stick. It swells and crumbles off, baring fresh iron underneath, so the rusting never stops until there is no iron left." },
+        { show: { element: 13 },
+          say: "Aluminium gives its electrons away even more eagerly than iron. You would think it would vanish in days." },
+        { for: 6000,
+          say: "But aluminium oxide does stick. It forms a skin far too thin to see, perfectly sealed, and then nothing more can happen. That invisible skin is why a ladder lasts." },
+        { show: { element: 79 }, aim: { x: -0.25, y: 0.5, zoom: 0.85 }, for: 5600,
+          say: "And gold simply will not let go of its electrons. Oxygen cannot take them, so gold never rusts, never tarnishes, and comes out of the ground already shining." },
+        { say: "That is the whole difference. Not strength, not hardness: just how tightly a metal holds on to its outermost electrons." }
+      ]
     }
   ];
 

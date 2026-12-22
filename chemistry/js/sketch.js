@@ -199,12 +199,16 @@
     svg.setAttribute("height", ((y2 - y1) * scale).toFixed(1));
   }
 
-  // Draw whatever this formula is: the real structure when the library has it,
-  // otherwise the atoms it is made of.
-  function draw(formula, opts) {
-    const mol = M.molecule(formula);
+  // Draw whatever you have. Hand it a molecule and that exact molecule is
+  // drawn, which matters where two of them share a formula: propene and
+  // cyclopropane are both C3H6, and only the caller knows which one it means.
+  // Hand it a formula and the library is asked; if it has no such structure,
+  // the atoms are laid out as loose circles instead of a shape being invented.
+  function draw(what, opts) {
+    if (what && what.atoms) return structure(what, opts);
+    const mol = M.molecule(what);
     if (mol) return structure(mol, opts);
-    try { return tile(formula, opts); } catch (e) { return el("svg", { xmlns: NS, class: "sketch", viewBox: "0 0 1 1" }); }
+    try { return tile(what, opts); } catch (e) { return el("svg", { xmlns: NS, class: "sketch", viewBox: "0 0 1 1" }); }
   }
 
   // Is this formula one we can draw properly, rather than as loose atoms?

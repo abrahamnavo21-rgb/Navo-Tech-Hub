@@ -180,7 +180,7 @@
         b.setAttribute("role", "option");
         b.setAttribute("aria-selected", String(m === molecule));
         const thumb = make("span", { className: "thumb" });
-        thumb.append(Sketch.draw(m.formula, { labels: false, scale: 9 }));
+        thumb.append(Sketch.draw(m, { labels: false, scale: 9 }));
         b.append(thumb, make("b", { textContent: m.name }), make("span", { textContent: m.formula }));
         b.addEventListener("click", () => pickMolecule(m));
         list.append(b);

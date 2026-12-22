@@ -33,6 +33,8 @@ async function open() {
 }
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+// How many of each element a built molecule actually holds.
+const tally = (atoms) => atoms.reduce((n, a) => ((n[a.el] = (n[a.el] || 0) + 1), n), {});
 
 // =============================== the sums ===================================
 
@@ -300,6 +302,111 @@ test("the same molecule is the same size wherever it is drawn", async () => {
   assert.ok(sizes.octane > sizes.water * 2, "octane should be drawn far wider than water");
   assert.ok(sizes.thumb < sizes.water, "a thumbnail should be smaller");
   await page.close();
+});
+
+test("the shapes come out at the angles the rule predicts", () => {
+  const angle = (m, i, c, j) => {
+    const a = m.atoms[i], b = m.atoms[c], d = m.atoms[j];
+    const u = [a.x - b.x, a.y - b.y, a.z - b.z], w = [d.x - b.x, d.y - b.y, d.z - b.z];
+    const dot = u[0] * w[0] + u[1] * w[1] + u[2] * w[2];
+    return Math.acos(dot / (Math.hypot(...u) * Math.hypot(...w))) * 180 / Math.PI;
+  };
+  const near = (got, want, slack, what) =>
+    assert.ok(Math.abs(got - want) < slack, `${what}: ${got.toFixed(1)}°, wanted about ${want}°`);
+
+  // Five things round one atom cannot spread evenly, so they split into a
+  // waist of three and a pair above and below.
+  const p = M.molecule("Phosphorus pentachloride");
+  near(angle(p, 1, 0, 2), 180, 1, "PCl5 top to bottom");
+  near(angle(p, 3, 0, 4), 120, 1, "PCl5 round the waist");
+  near(angle(p, 1, 0, 3), 90, 1, "PCl5 top to waist");
+
+  // Six positions with two taken by spare pairs leaves a flat square.
+  const x = M.molecule("Xenon tetrafluoride");
+  near(angle(x, 1, 0, 3), 90, 1, "XeF4 next door");
+  near(angle(x, 1, 0, 2), 180, 1, "XeF4 across");
+  assert.ok(x.atoms.every((a) => Math.abs(a.z) < 1e-6), "XeF4 should be flat");
+
+  // Three atoms always lie in a plane, so this ring is stuck at 60 degrees.
+  // That is the strain the molecule is famous for, and it must not be
+  // quietly relieved by letting the ring buckle.
+  const three = M.molecule("Cyclopropane");
+  near(angle(three, 0, 1, 2), 60, 0.5, "cyclopropane corner");
+
+  // A ring of five lifts one atom out of the plane rather than alternating.
+  const five = M.molecule("Cyclopentane");
+  const zs = five.atoms.filter((a) => a.el === "C").map((a) => +a.z.toFixed(4));
+  assert.strictEqual(new Set(zs).size, 2, "an envelope has one atom out of line, not four");
+});
+
+test("something hanging off a ring brings its own hydrogens", () => {
+  // The ring builder used to hang bare atoms only, so an -OH or a -CH3 was
+  // impossible. These three are all benzene with one thing swapped in.
+  for (const [name, formula, el, hydrogens] of [
+    ["Phenol", "C6H6O", "O", 1], ["Toluene", "C7H8", "C", 3], ["Aniline", "C6H7N", "N", 2]]) {
+    const m = M.molecule(name);
+    assert.deepStrictEqual(tally(m.atoms), C.parse(formula), `${name} is not ${formula}`);
+
+    // The ring itself must still be a flat six, and the thing hanging off it
+    // must be joined to the ring and carry its hydrogens.
+    // Flat means the six carbons share a plane, not that the plane sits at
+    // zero: whatever hangs off the ring pulls the middle of the molecule off
+    // to one side, and the whole thing is centred on that.
+    const ring = m.atoms.filter((a, i) => i < 6);
+    assert.ok(ring.every((a) => a.el === "C"), `${name}: the first six should be the ring`);
+    assert.strictEqual(new Set(ring.map((a) => +a.z.toFixed(6))).size, 1,
+      `${name}: the ring should be flat`);
+    const hook = m.atoms.findIndex((a) => a.el === el && !ring.includes(a));
+    const onIt = m.bonds.filter((b) => b.a === hook || b.b === hook);
+    assert.strictEqual(onIt.length, hydrogens + 1,
+      `${name}: the ${el} should hold ${hydrogens} hydrogens and the ring`);
+  }
+});
+
+test("isomers are drawn as themselves, not as whichever shares their formula", async () => {
+  const { page, errors } = await open();
+  await page.click("#tab-molecules");
+  // Propene and cyclopropane are both C3H6. Drawing by formula can only ever
+  // pick one of them, so the list has to draw the molecule it is showing.
+  const shapes = await page.evaluate(() => {
+    const ink = (what) => window.Sketch.draw(what, { labels: false, scale: 9 }).outerHTML;
+    return {
+      ring: ink(window.Molecules.molecule("Cyclopropane")),
+      chain: ink(window.Molecules.molecule("Propene")),
+      byFormula: ink("C3H6")
+    };
+  });
+  // Counting circles and lines will not do it: a ring of three has one more
+  // bond than a chain of three, but the chain's double bond is drawn as two
+  // lines, so both come to nine. The pictures themselves have to differ.
+  assert.notStrictEqual(shapes.ring, shapes.chain,
+    "the two should not come out as the same picture");
+  // Asking by formula can only ever return one of them, and says which.
+  assert.ok(shapes.byFormula === shapes.ring || shapes.byFormula === shapes.chain,
+    "a formula should still draw one of the two");
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test("a name means one molecule, even where a formula does not", () => {
+  // Propene and cyclopropane are both C3H6: the same atoms put together a
+  // different way. A name has to tell them apart.
+  assert.strictEqual(M.molecule("Propene").name, "Propene");
+  assert.strictEqual(M.molecule("Cyclopropane").name, "Cyclopropane");
+  assert.notStrictEqual(M.molecule("Propene").atoms.length, 0);
+  assert.deepStrictEqual(tally(M.molecule("Propene").atoms), tally(M.molecule("Cyclopropane").atoms));
+
+  // The two are genuinely different shapes, not the same thing listed twice.
+  const ringed = M.molecule("Cyclopropane").bonds.filter((b) =>
+    M.molecule("Cyclopropane").atoms[b.a].el === "C" && M.molecule("Cyclopropane").atoms[b.b].el === "C");
+  const chained = M.molecule("Propene").bonds.filter((b) =>
+    M.molecule("Propene").atoms[b.a].el === "C" && M.molecule("Propene").atoms[b.b].el === "C");
+  assert.strictEqual(ringed.length, 3, "a ring of three carbons has three carbon-carbon bonds");
+  assert.strictEqual(chained.length, 2, "a chain of three carbons has two");
+
+  // Every name in the library is unique, or the lookup would be a lottery.
+  const names = M.MOLECULES.map((m) => m.name.toLowerCase());
+  assert.strictEqual(new Set(names).size, names.length, "two molecules share a name");
 });
 
 // =============================== the lessons ================================
