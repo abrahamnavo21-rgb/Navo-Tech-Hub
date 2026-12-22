@@ -97,6 +97,19 @@ test("sending abroad arrives in the other person's currency", async () => {
   assert.strictEqual(await balance(b, "JPY"), 1550);
 });
 
+test("Liberians hold LRD and USD, and US dollars stay US dollars", async () => {
+  const a = await person("LR", "886000001"), b = await person("LR", "777000002");
+  assert.deepStrictEqual((await a("me")).wallets.map((w) => w.currency), ["LRD", "USD"]);
+  await addMoney(a, "100", "USD");
+  const done = await pay(a, { type: "send", to: "+231777000002", currency: "USD", amount: "10" });
+  assert.deepStrictEqual([done.receive, done.receiveCurrency, done.fee], [1000, "USD", 10]);
+  assert.strictEqual(await balance(b, "USD"), 1000);
+  assert.strictEqual(await balance(b, "LRD"), 0);
+  assert.strictEqual((await b("requests", { to: "+231886000001", amount: "5", currency: "USD" })).status, 200);
+  assert.strictEqual((await b("requests", { to: "+231886000001", amount: "5", currency: "EUR" })).error, "no_wallet");
+  assert.deepStrictEqual((await a("me")).requests.map((r) => [r.amount, r.currency]), [[500, "USD"]]);
+});
+
 test("the same payment sent twice is charged once", async () => {
   const a = await person("LR", "886000001"), b = await person("LR", "886000002");
   await addMoney(a, "1000", "LRD");

@@ -34,7 +34,7 @@ The Admin button is in Profile.
 ## Change things
 | What | Where |
 |---|---|
-| Name, fees, limits, blocked countries | `server/config.js` |
+| Name, fees, limits, second currencies, blocked countries | `server/config.js` |
 | Name on the phone's home screen | `public/app.webmanifest` |
 | Words and languages | `public/js/words.js` |
 | Colors | top of `public/css/app.css` |
@@ -63,7 +63,7 @@ host that runs Node.js and has a **permanent disk**. Start command:
 Do not use this with real money until all of these are done:
 
 1. **Licence.** Moving money for the public needs a licence, or a licensed
-   partner, in each country. In Liberia, ask the Central Bank of Liberia.
+   partner, in each country. For Liberia, see [LIBERIA.md](LIBERIA.md).
    Start with one or two countries.
 2. **Payment partner.** Deposits and withdrawals are simulated in `pay()` in
    `server/ledger.js`. Real networks answer later, not at once, so this needs a

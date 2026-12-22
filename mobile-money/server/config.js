@@ -18,6 +18,10 @@ module.exports = {
   // advice on sanctions and licences before launch, then fill this in.
   blockedCountries: [],
 
+  // Countries where people use a second currency every day. New accounts
+  // there start with both wallets. Liberia uses Liberian and US dollars.
+  secondCurrency: { LR: "USD" },
+
   pin: { maxAttempts: 5, lockMinutes: 15 },
   session: { idleMinutes: 30, maxHours: 12 },
 };

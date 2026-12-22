@@ -209,7 +209,7 @@
       const person = await api("lookup", data);
       const who = h("div", { className: "panel" }, h("strong", {}, person.name), h("div", { className: "muted" }, ltr(person.phone)));
       if (kind === "request") {
-        show(null, backButton(() => findPerson(kind)), h("h1", {}, t("request")), h("div", { className: "stack" }, who, form([amountField(me.user.currency), noteField()], t("request"), async (d) => {
+        show(null, backButton(() => findPerson(kind)), h("h1", {}, t("request")), h("div", { className: "stack" }, who, form([field(t("wallet"), walletSelect("currency", wallet)), amountField(), noteField()], t("request"), async (d) => {
           await api("requests", { ...d, to: person.phone });
           await home(); toast(t("requestSent"));
         })));

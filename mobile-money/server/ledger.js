@@ -35,7 +35,8 @@ function quote(db, user, q) {
     if (type === "send") {
       toUser = db.prepare("SELECT * FROM users WHERE phone = ?").get(String(q.to ?? ""));
       if (!toUser) throw new AppError(404, "no_recipient");
-      receiveCurrency = toUser.currency;
+      // No exchange when the other person already holds this currency.
+      if (!wallet(db, toUser.id, currency)) receiveCurrency = toUser.currency;
     } else if (type === "convert") {
       receiveCurrency = q.toCurrency;
       if (!(receiveCurrency in CURRENCIES) || receiveCurrency === currency) throw new AppError(400, "bad_currency");

@@ -73,7 +73,8 @@ async function register(db, { name, phone, country, pin }) {
     const { lastInsertRowid: id } = db.prepare(
       "INSERT INTO users (phone, name, country, currency, pin, created) VALUES (?, ?, ?, ?, ?, ?)")
       .run(number, cleanName, country, place.currency, hash, Date.now());
-    db.prepare("INSERT INTO wallets (owner, currency) VALUES (?, ?)").run(String(id), place.currency);
+    for (const currency of new Set([place.currency, config.secondCurrency[country] || place.currency]))
+      db.prepare("INSERT INTO wallets (owner, currency) VALUES (?, ?)").run(String(id), currency);
     return Number(id);
   });
 }

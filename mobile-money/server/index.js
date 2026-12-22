@@ -83,10 +83,12 @@ function createApp({ dbFile, trustProxy = false } = {}) {
       const to = db.prepare("SELECT * FROM users WHERE phone = ?").get(String(body.to ?? ""));
       if (!to) throw new AppError(404, "no_recipient");
       if (to.id === user.id) throw new AppError(400, "send_to_self");
-      const amount = parseAmount(body.amount, user.currency);
+      const currency = body.currency ?? user.currency;
+      if (!ledger.wallet(db, user.id, String(currency))) throw new AppError(400, "no_wallet");
+      const amount = parseAmount(body.amount, currency);
       const note = String(body.note ?? "").replace(/\p{C}/gu, " ").trim().slice(0, 100) || null;
       db.prepare("INSERT INTO requests (from_user, to_user, amount, currency, note, created) VALUES (?, ?, ?, ?, ?, ?)")
-        .run(user.id, to.id, amount, user.currency, note, Date.now());
+        .run(user.id, to.id, amount, currency, note, Date.now());
       return {};
     },
     "POST /api/decline": ({ user, body }) => {
