@@ -1,0 +1,24 @@
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #0b1020; color: #e8ecf8; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { width: min(520px, 92%); margin: 0 auto; padding: 20px 0 40px; }
+a { color: #22d3ee; }
+h1 { margin: 12px 0 6px; line-height: 1.2; }
+p { color: #a3aed0; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.stage { position: relative; aspect-ratio: 4 / 3; background: #10172e; border: 1px solid #24305a; border-radius: 16px; overflow: hidden; display: grid; place-items: center; text-align: center; padding: 0; }
+.stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#placeholder { padding: 0 24px; }
+/* Same shape as a bank card (85.6 × 54 mm). app.js reads only what is inside. */
+.guide { position: absolute; left: 6%; width: 88%; aspect-ratio: 1.586; border: 3px solid #22d3ee; border-radius: 14px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .5); }
+
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+button, .button { font: inherit; color: inherit; background: #151d38; border: 1px solid #24305a; border-radius: 10px; padding: 10px 16px; cursor: pointer; }
+button.main { background: #5b8cff; border-color: #5b8cff; color: #fff; }
+button:focus-visible, .button:focus-within, input:focus-visible { outline: 3px solid #22d3ee; outline-offset: 2px; }
+
+section { margin-top: 24px; }
+section label { display: block; margin: 10px 0 4px; }
+#brand { color: #22d3ee; }
+section input { width: 100%; font: 1.2rem ui-monospace, Menlo, Consolas, monospace; color: inherit; background: #10172e; border: 1px solid #24305a; border-radius: 10px; padding: 10px 12px; }

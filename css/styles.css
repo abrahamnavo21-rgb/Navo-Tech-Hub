@@ -208,7 +208,7 @@ p { margin: 0 0 1em; color: var(--muted); }
 
 /* ---------- Tablets & phones ---------- */
 /* Tablets: keep the menu on one line. */
-@media (min-width: 861px) and (max-width: 1000px) {
+@media (min-width: 961px) and (max-width: 1150px) {
   .nav-menu { gap: .85rem; font-size: .9rem; white-space: nowrap; }
 }
 @media (max-width: 900px) {
@@ -217,7 +217,7 @@ p { margin: 0 0 1em; color: var(--muted); }
   .hero-card { max-width: 480px; }
 }
 /* Menu button instead of links when the menu no longer fits. */
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   .nav-toggle { display: block; }
   .nav-menu {
     position: absolute; top: 70px; left: 0; right: 0; flex-direction: column; align-items: stretch;

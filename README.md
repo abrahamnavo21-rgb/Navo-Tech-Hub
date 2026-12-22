@@ -25,6 +25,11 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
+- **ATM card scanner** (`scanner/`): reads the number and expiry date from the
+  visitor's own bank card, using the camera or a photo. It runs on the device
+  (Tesseract.js, included in `scanner/vendor/`), uploads and saves nothing, and
+  never asks for a PIN or CVV. It does not verify or charge a card. Printed
+  numbers read much better than raised (embossed) ones
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)

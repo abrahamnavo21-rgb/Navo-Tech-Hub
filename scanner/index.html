@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Blocks the page from loading or sending anything outside this website. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; connect-src 'self'; form-action 'none'">
+  <title>ATM card scanner | Navo Tech Hub</title>
+  <meta name="description" content="Scan your own bank card with your camera to fill in the card number and expiry date. Runs on your device; nothing is uploaded or saved.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/scanner.css">
+</head>
+<body>
+  <main>
+    <a href="../">← Navo Tech Hub</a>
+    <h1>ATM card scanner</h1>
+    <p>Reads the number and expiry date from <strong>your own</strong> card. Everything happens on this device: no picture or number is uploaded or saved. It never asks for your PIN or CVV.</p>
+
+    <div class="stage">
+      <video id="video" playsinline muted aria-label="Camera view" hidden></video>
+      <div class="guide" id="guide" hidden></div>
+      <p id="placeholder">Hold the front of your card flat, in good light.</p>
+    </div>
+
+    <p id="status" role="status"></p>
+
+    <div class="row">
+      <button id="start" class="main">Start camera</button>
+      <button id="stop" hidden>Stop camera</button>
+      <label class="button">Use a photo<input id="photo" type="file" accept="image/*" class="sr-only"></label>
+    </div>
+
+    <section id="result" aria-labelledby="result-title">
+      <h2 id="result-title">Card details</h2>
+      <label for="number">Card number <span id="brand"></span></label>
+      <input id="number" inputmode="numeric" autocomplete="off" spellcheck="false" maxlength="23">
+      <label for="expiry">Expiry (MM/YY)</label>
+      <input id="expiry" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY">
+      <p id="check" role="status"></p>
+      <div class="row">
+        <button id="show" aria-pressed="false">Show number</button>
+        <button id="copy">Copy number</button>
+        <button id="clear">Clear</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/card.js"></script>
+  <script src="vendor/tesseract.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
