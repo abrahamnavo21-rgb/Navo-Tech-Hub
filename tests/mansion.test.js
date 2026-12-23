@@ -75,3 +75,16 @@ test("fits a phone without sideways scrolling", async () => {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 360));
   await page.close();
 });
+
+test("the drawing set draws all six sheets and fits a phone", async () => {
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route(/fonts\.googleapis/, (r) => r.abort());
+  await page.goto(URL.replace("index.html", "plan.html"));
+  assert.strictEqual(await page.locator("figure svg").count(), 6);
+  assert.ok(!(await page.innerHTML("main")).match(/NaN|undefined/));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 360));
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});

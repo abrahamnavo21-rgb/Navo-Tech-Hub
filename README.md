@@ -28,7 +28,8 @@ JavaScript, ready to host for free on GitHub Pages.
 - **Executive Mansion in 3D** (`mansion/`): an architectural model to turn, zoom
   and pull apart. Sizes are estimated from one photograph; change them in
   `mansion/js/model.js`, then run `node tools/export-mansion.js` to rebuild the
-  downloadable GLB file
+  downloadable GLB file. `mansion/plan.html` holds the matching plans, elevations
+  and section
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)

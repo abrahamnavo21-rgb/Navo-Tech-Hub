@@ -1,0 +1,20 @@
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;650&display=swap");
+:root { color-scheme: light; --ink: #1b1b1a; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: #fff; font: 16px/1.5 "Hanken Grotesk", system-ui, sans-serif; }
+header, figure { max-width: 1240px; margin: 0 auto; padding: 28px 16px; }
+header { padding-bottom: 8px; }
+h1 { margin: 0; font-size: clamp(32px, 5vw, 48px); line-height: 1.05; font-weight: 500; }
+header p { margin: 8px 0 0; max-width: 70ch; }
+.warn { padding: 10px 14px; background: #ffe600; }
+nav { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; }
+nav a { color: inherit; padding: 10px 0; }
+figure + figure { border-top: 1px solid #cfcfca; }
+h2 { margin: 0; font-size: 24px; font-weight: 650; }
+figcaption p { margin: 4px 0 12px; max-width: 70ch; }
+.scroll { overflow-x: auto; }
+svg { display: block; width: 100%; min-width: 860px; height: auto; }
+svg text { font: 500 2px "Hanken Grotesk", system-ui, sans-serif; fill: var(--ink); }
+svg .halo { paint-order: stroke; stroke: #fff; stroke-width: 0.9; stroke-linejoin: round; }
+@page { size: A3 landscape; margin: 12mm; }
+@media print { figure { break-inside: avoid; break-after: page; } nav { display: none; } svg { min-width: 0; } }
