@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Executive Mansion in 3D</title>
+  <meta name="claude:search" content="An interactive 3D architectural model of the Executive Mansion in Monrovia, Liberia: dark openwork screens, a white entrance portal, a rooftop pavilion and a curved terrace on a lawn. Turn it, zoom, jump to set views, pull the layers apart, hide the screens, switch to evening, and tap a part to read about it. Also called a building viewer, exploded view or architecture walkaround.">
+  <meta name="description" content="A 3D model of the Executive Mansion, Monrovia, that you can turn, zoom and pull apart.">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/mansion.css">
+</head>
+<body>
+  <main>
+    <section class="stage" id="stage" aria-label="3D building">
+      <canvas id="view" tabindex="0" role="img" aria-label="3D model of the Executive Mansion. Arrow keys turn it, plus and minus zoom."></canvas>
+      <header>
+        <a class="back" href="../">← Navo Tech Hub</a>
+        <h1>Executive Mansion</h1>
+        <p>Monrovia, Liberia</p>
+      </header>
+      <p id="notice" role="status">Building the model…</p>
+      <div class="views" role="group" aria-label="Views">
+        <button data-view="photo" aria-pressed="true">Photo view</button>
+        <button data-view="front">Front</button>
+        <button data-view="side">End</button>
+        <button data-view="back">Back</button>
+        <button data-view="top">From above</button>
+        <button data-view="door">Entrance</button>
+      </div>
+    </section>
+
+    <aside id="panel" aria-label="Model controls">
+      <section class="controls">
+        <label for="apart">Pull the layers apart <output id="apart-out">0%</output></label>
+        <input id="apart" type="range" min="0" max="100" value="0">
+        <div class="row">
+          <button id="screens" aria-pressed="true">Screens</button>
+          <button id="grounds" aria-pressed="true">Grounds</button>
+          <button id="evening" aria-pressed="false">Evening</button>
+          <button id="spin" aria-pressed="false">Turn slowly</button>
+        </div>
+      </section>
+      <section>
+        <h2 id="part-name">Parts of the building</h2>
+        <p id="part-text" aria-live="polite">Choose a part here, or tap it on the model.</p>
+        <div class="parts" id="parts" role="group" aria-label="Parts"></div>
+      </section>
+      <p class="small">Sizes are estimated from one photograph: about 96 m long, 28 m deep and 35 m to the roof of the pavilion. The back, the far end and the inside are not in that photograph, so they are assumed. Drag to turn, pinch or scroll to zoom, two fingers or right-drag to move.</p>
+      <p id="download"><a href="model/executive-mansion.glb" download>Download the model (GLB, 4 MB)</a> for Blender, SketchUp, Unity and other 3D software.</p>
+    </aside>
+  </main>
+  <script src="../engine/vendor/three.min.js"></script>
+  <script src="js/model.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -25,6 +25,10 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
+- **Executive Mansion in 3D** (`mansion/`): an architectural model to turn, zoom
+  and pull apart. Sizes are estimated from one photograph; change them in
+  `mansion/js/model.js`, then run `node tools/export-mansion.js` to rebuild the
+  downloadable GLB file
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
