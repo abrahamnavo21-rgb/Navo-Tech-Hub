@@ -25,6 +25,12 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
+- **Navo Assist** (`assistant/`): a sales demo of a digital assistant for
+  schools, hospitals, clinics and businesses. The same conversation can be shown
+  as web chat, WhatsApp, SMS or voice, and finished requests land in a staff
+  inbox. It uses ready-made answers and invented sample data, needs no API key
+  and saves nothing. The WhatsApp and SMS views are previews, not connected to
+  those services. Edit names, prices and answers in `assistant/js/data.js`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navo Assist | Digital assistant for schools, hospitals, clinics and businesses</title>
+  <meta name="description" content="Try Navo Assist: a digital assistant that answers parents, patients and customers by web, WhatsApp, SMS and voice, and passes requests to staff.">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="css/assistant.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="../" class="logo" aria-label="Navo Tech Hub home"><span class="logo-mark" aria-hidden="true">N</span><span class="logo-text">Navo <strong>Tech Hub</strong></span></a>
+      <a href="../#contact" class="btn btn-small">Get in touch</a>
+    </div>
+  </header>
+
+  <main id="main" class="container">
+    <div class="intro">
+      <h1>Try Navo Assist</h1>
+      <p>A digital assistant that answers the questions your parents, patients and customers ask every day, and passes the rest to your staff.</p>
+      <p class="demo-note"><strong>This is a demo.</strong> The organisations and people are invented, and answers are ready-made. Nothing you type is saved. Voice uses your browser's speech service.</p>
+    </div>
+
+    <fieldset class="pick orgs"><legend>Choose an organisation</legend><div id="orgs"></div></fieldset>
+
+    <div class="stage">
+      <section class="ask" aria-labelledby="try-title">
+        <h2 id="try-title">Ask it something</h2>
+        <div id="try"></div>
+        <p id="hint" class="hint"></p>
+      </section>
+
+      <section class="talk" aria-label="Assistant">
+        <fieldset class="pick channels"><legend class="sr-only">Choose how people reach it</legend><div id="channels"></div></fieldset>
+        <div id="phone" class="phone" data-channel="web">
+          <div class="phone-top">
+            <span id="org-icon" class="org-icon" aria-hidden="true"></span>
+            <strong id="org-name"></strong>
+            <button id="restart" type="button">Restart</button>
+          </div>
+          <div id="chat" class="chat" role="log" aria-live="polite" aria-label="Conversation" tabindex="0"></div>
+          <form id="composer" class="composer" autocomplete="off">
+            <button id="mic" class="mic" type="button" aria-label="Speak" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12z"/></svg></button>
+            <label for="message" class="sr-only">Your message</label>
+            <input id="message" maxlength="500" enterkeyhint="send">
+            <button class="send" type="submit">Send</button>
+          </form>
+        </div>
+        <p id="channel-note" class="channel-note" role="status"></p>
+        <a id="jump" class="jump" href="#staff">See staff inbox</a>
+      </section>
+
+      <section class="staff" id="staff" aria-labelledby="staff-title">
+        <h2 id="staff-title">Staff inbox <span id="inbox-count" class="count">0</span></h2>
+        <p id="inbox-empty">Finished requests arrive here, ready for staff to act on. Try an application, a booking or an order.</p>
+        <ul id="inbox"></ul>
+      </section>
+    </div>
+
+    <section class="close-out">
+      <h2>Want this for your organisation?</h2>
+      <p>We set it up with your own fees, hours, services and staff contacts.</p>
+      <a href="../#contact" class="btn">Book a free consultation</a>
+    </section>
+  </main>
+
+  <script src="js/brain.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
