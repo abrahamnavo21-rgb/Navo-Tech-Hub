@@ -3,6 +3,7 @@
 // =========================================================================
 
 window.AGENT_CONFIG = {
+  // This one address connects both the agent page and Navo Assist (assistant/).
   // Paste your Cloudflare Worker address here after you deploy it
   // (see README.md, step 3). Example:
   //   "https://navo-global-agent.your-name.workers.dev"

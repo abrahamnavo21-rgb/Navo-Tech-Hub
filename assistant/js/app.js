@@ -2,7 +2,12 @@
 // NAVO ASSIST: THE DEMO PAGE
 // =========================================================================
 // Shows one conversation in four ways (web, WhatsApp, SMS, voice) and puts
-// finished requests in the staff inbox. Nothing is saved or sent anywhere.
+// finished requests in the staff inbox. Nothing is saved.
+//
+// Real AI: when ai-agent/js/config.js has a workerUrl, questions in people's own
+// words go to Claude. Taps and step-by-step tasks always run here, so IDs, PINs
+// and application details are never sent. If the AI fails, the ready-made
+// answer is used.
 
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -15,7 +20,8 @@
   };
 
   const store = {}; // one conversation per organisation, so switching keeps it
-  let org = null, channel = "web", inbox = [], listening = null;
+  let org = null, channel = "web", inbox = [], listening = null, busy = false;
+  const AI_URL = (window.AGENT_CONFIG && window.AGENT_CONFIG.workerUrl) || "";
 
   // Build elements with textContent, so typed text can never become code.
   function el(tag, cls, text) {
@@ -39,27 +45,57 @@
   // ---------- Conversation ----------
   function chooseOrg(id) {
     org = DATA[id];
-    if (!store[id]) { const bot = new Brain(org); store[id] = { bot, log: [{ who: "bot", ...bot.start() }] }; }
+    if (!store[id]) { const bot = new Brain(org); store[id] = { bot, log: [{ who: "bot", ...bot.start() }], history: [] }; }
     $("org-name").textContent = org.name;
     $("org-icon").textContent = org.icon;
     $("hint").textContent = org.hint || "";
     $("hint").hidden = !org.hint;
-    $("try").replaceChildren(...org.tryThis.map((q) => { const b = el("button", "", q); b.type = "button"; b.onclick = () => { send("menu", true); send(q); $("phone").scrollIntoView({ block: "nearest" }); }; return b; }));
+    $("try").replaceChildren(...org.tryThis.map((q) => { const b = el("button", "", q); b.type = "button"; b.onclick = () => { if (busy) return; store[org.id].bot.send("menu"); send(q); $("phone").scrollIntoView({ block: "nearest" }); }; return b; }));
     quiet();
     draw();
   }
 
-  function send(text, silent) {
+  async function askAI(chat, id, text) {
+    const messages = [...chat.history.slice(-10), { role: "user", content: text }];
+    const res = await fetch(AI_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ assistant: id, messages }),
+      signal: AbortSignal.timeout(25000),
+    });
+    const data = await res.json();
+    if (!res.ok || typeof data.reply !== "string" || !(data.reply || data.task)) throw new Error(data.error || "No answer");
+    return data;
+  }
+
+  async function send(text) {
     text = text.trim();
-    if (!text) return;
-    const chat = store[org.id], reply = chat.bot.send(text);
-    if (silent) return; // resets a half-finished task before an example runs
-    chat.log.push({ who: "me", text: reply.masked ? "••••" : text }, { who: "bot", ...reply });
+    if (!text || busy) return;
+    const chat = store[org.id], from = org, via = CHANNELS[channel].label;
+    let reply, failed = false;
+    if (AI_URL && chat.bot.isQuestion(text)) {
+      busy = true;
+      chat.log.push({ who: "me", text }, { who: "bot", text: "Writing…", options: [] });
+      draw();
+      try { reply = chat.bot.fromAI(text, await askAI(chat, from.id, text)); }
+      catch (err) { console.warn("Navo Assist AI:", err.message); failed = true; reply = chat.bot.send(text); }
+      busy = false;
+      chat.log.pop();
+      chat.log.push({ who: "bot", ...reply });
+      if (store[from.id] !== chat) return; // restarted while waiting
+    } else {
+      reply = chat.bot.send(text);
+      chat.log.push({ who: "me", text: reply.masked ? "••••" : text }, { who: "bot", ...reply });
+    }
+    // What the AI may see of this chat later: public answers only.
+    if (!chat.bot.flow && !reply.record && !reply.masked && !reply.private) chat.history.push({ role: "user", content: text }, { role: "assistant", content: reply.text });
     if (reply.record) {
-      inbox.unshift({ ...reply.record, org, time: new Date(), via: CHANNELS[channel].label });
+      inbox.unshift({ ...reply.record, org: from, time: new Date(), via });
       drawInbox();
     }
+    if (org !== from) return; // they moved to another organisation; the answer waits there
     draw();
+    if (failed) $("channel-note").textContent = "The AI can't be reached right now, so this is a ready-made answer.";
     if (channel === "voice") speak(reply);
   }
 
@@ -134,9 +170,12 @@
   // ---------- Start ----------
   radios($("orgs"), "org", Object.values(DATA).map((o) => [o.id, `${o.icon} ${o.label}`]), chooseOrg);
   radios($("channels"), "channel", Object.entries(CHANNELS).map(([k, c]) => [k, c.label]), (c) => { quiet(); channel = c; draw(); });
-  $("composer").addEventListener("submit", (e) => { e.preventDefault(); send($("message").value); $("message").value = ""; });
+  $("composer").addEventListener("submit", (e) => { e.preventDefault(); if (busy) return; send($("message").value); $("message").value = ""; });
   $("mic").addEventListener("click", listen);
   $("restart").addEventListener("click", () => { quiet(); delete store[org.id]; chooseOrg(org.id); });
+  $("how").textContent = AI_URL
+    ? "Questions you type are answered by AI, which can make mistakes. Choices and forms are ready-made. Please don't type real personal details."
+    : "Answers are ready-made. Nothing you type is saved.";
   chooseOrg("school");
   drawInbox();
 })();

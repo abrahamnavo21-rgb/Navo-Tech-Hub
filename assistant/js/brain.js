@@ -79,6 +79,25 @@
       return this.reply("I'm not sure about that one, and I don't want to guess. I can pass your question to our staff, or show what I can help with.", ["Talk to staff", "Menu"]);
     }
 
+    // ---------- Real AI (optional, see app.js) ----------
+    // True for a question in the person's own words. Taps, numbers, commands,
+    // emergencies and everything typed during a task stay in this file.
+    isQuestion(raw) {
+      const text = String(raw).replace(/[’`]/g, "'").trim(), t = clean(text);
+      return !this.flow && !urgent(text) && !/^(\d+|menu|main menu|start|restart|home|cancel|stop|quit|exit)$/.test(t)
+        && !this.pick(text, this.options) && !this.pick(text, Object.keys(this.org.intents));
+    }
+
+    // Shows what the AI answered, or starts the task it chose.
+    fromAI(raw, { reply, task, urgent: alarm }) {
+      if (alarm) return this.reply(reply, ["Talk to staff", "Menu"], { urgent: true, record: { title: "Urgent: possible emergency", urgent: true, fields: { Message: raw } } });
+      if (task && Object.hasOwn(this.org.intents, task)) {
+        const next = this.open(task, raw);
+        return reply ? { ...next, text: `${reply}\n\n${next.text}` } : next;
+      }
+      return this.reply(reply, ["Talk to staff", "Menu"]);
+    }
+
     // "2" or the words of one of the choices.
     pick(text, options) {
       const t = clean(text);
@@ -121,7 +140,7 @@
       }
       const { ID, PIN, ...data } = f.data;
       f.result = f.fill ? f.fill(data, this) : data;
-      if (!f.title || (f.signIn && !(f.fill))) { this.flow = null; return this.reply(lead + f.done(f.result, this), [...(f.next || []), "Menu"], extra); }
+      if (!f.title || (f.signIn && !(f.fill))) { this.flow = null; return this.reply(lead + f.done(f.result, this), [...(f.next || []), "Menu"], f.signIn ? { ...extra, private: true } : extra); }
       // Anything that reaches staff is confirmed first.
       f.confirm = true;
       return this.reply(`${lead}Please check:\n${Object.entries(f.result).map(([k, v]) => `${k}: ${v}`).join("\n")}\n\nShall I send it?`, ["Yes, send it", "Start again", "Cancel"], extra);
@@ -177,12 +196,18 @@
 
   // ---------- Plain text for SMS ----------
   // Emoji and curly punctuation make texts cost more, so they are removed.
+  const NOT_SMS = /[\p{Extended_Pictographic}\u200d\ufe0f]/gu;
   AssistBrain.toSms = (reply) => {
-    const body = reply.text.replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, "-").replace(/\n{2,}/g, "\n").replace(/[^\x20-\x7e\n]/g, "").trim();
-    return body + (reply.options.length ? "\n" + reply.options.map((o, i) => `${i + 1}. ${o.replace(/[^\x20-\x7e]/g, "")}`).join("\n") : "");
+    const body = reply.text.replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, "-").replace(/\n{2,}/g, "\n").replace(NOT_SMS, "").trim();
+    return body + (reply.options.length ? "\n" + reply.options.map((o, i) => `${i + 1}. ${o.replace(NOT_SMS, "")}`).join("\n") : "");
   };
-  // One text holds 160 characters, or 153 each when several are joined.
-  AssistBrain.smsParts = (text) => (text.length <= 160 ? 1 : Math.ceil(text.length / 153));
+  // One text holds 160 characters, or 153 each when several are joined. Letters
+  // outside the basic SMS alphabet (such as ê or Arabic) cut that to 70 and 67.
+  const BASIC = /^[\x20-\x5f\x61-\x7e\n£¥èéùìòÇØøÅåÆæßÉÄÖÑÜ§¿¡äöñüà]*$/;
+  AssistBrain.smsParts = (text) => {
+    const [one, joined] = BASIC.test(text) ? [160, 153] : [70, 67];
+    return text.length <= one ? 1 : Math.ceil(text.length / joined);
+  };
 
   root.AssistBrain = AssistBrain;
 })(typeof window !== "undefined" ? window : globalThis);
