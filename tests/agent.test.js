@@ -463,3 +463,48 @@ test("book_consultation refuses made-up times and bad details", async () => {
     fake.restore();
   }
 });
+
+// ---- Navo Assist (assistant/) ---------------------------------------------
+
+const assistRequest = (assistant, text) => new Request("https://agent.test/", {
+  method: "POST", body: JSON.stringify({ assistant, messages: [{ role: "user", content: text }] }),
+});
+
+async function assist(id, content, stop_reason = "end_turn", text = "hello") {
+  const { default: worker } = await loadAgent();
+  const fake = withFakeClaude([{ body: { stop_reason, content } }]);
+  const quiet = console.error;
+  console.error = () => {};
+  try {
+    const res = await worker.fetch(assistRequest(id, text), env);
+    return { status: res.status, data: await res.json(), call: fake.calls[0] };
+  } finally { fake.restore(); console.error = quiet; }
+}
+
+test("assist: Claude gets that organisation's public facts, never student records", async () => {
+  const { data, call } = await assist("school", [{ type: "text", text: "US$180 per term." }]);
+  assert.deepStrictEqual(data, { reply: "US$180 per term." });
+  assert.match(call.system, /Sunrise Community School/);
+  assert.match(call.system, /Primary \(Grades 1-6\): US\$180 per term/);
+  assert.match(call.system, /Senior High.*US\$310/);
+  assert.doesNotMatch(JSON.stringify(call), /Amara|Joseph|2468|1357|Hope Family/);
+  assert.deepStrictEqual(call.tools[0].input_schema.properties.task.enum, ["Fee balance", "Exam results", "Apply for a place", "Report an absence", "Talk to staff"]);
+});
+
+test("assist: health versions are told not to diagnose", async () => {
+  for (const id of ["clinic", "hospital"]) assert.match((await assist(id, [{ type: "text", text: "ok" }])).call.system, /Never diagnose/);
+});
+
+test("assist: starts a known task, and shows urgent help first", async () => {
+  const start = { type: "tool_use", id: "a", name: "start_task", input: { task: "Place an order" } };
+  const urgent = { type: "tool_use", id: "b", name: "urgent_help", input: { message: "Appelez les urgences." } };
+  assert.deepStrictEqual((await assist("business", [start], "tool_use")).data, { reply: "", task: "Place an order" });
+  assert.deepStrictEqual((await assist("business", [start, urgent], "tool_use")).data, { reply: "Appelez les urgences.", urgent: true });
+});
+
+test("assist: bad organisations and unusable replies are errors", async () => {
+  for (const id of ["bank", "constructor", "", null, 5]) assert.strictEqual((await assist(id, [])).status, 400);
+  assert.strictEqual((await assist("school", [], "refusal")).status, 502);
+  assert.strictEqual((await assist("school", [{ type: "text", text: "cut o" }], "max_tokens")).status, 502);
+  assert.strictEqual((await assist("school", [{ type: "tool_use", id: "a", name: "start_task", input: { task: "Hack" } }], "tool_use")).status, 502);
+});

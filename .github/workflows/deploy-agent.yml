@@ -1,7 +1,8 @@
 # Deploys the Navo AI agent (ai-agent/worker) to Cloudflare automatically.
 #
 # Runs when you change anything in ai-agent/worker/ on the main branch (for
-# example your hours in booking.js), or when you press "Run workflow" on the
+# example your hours in booking.js), when the Navo Assist answers change
+# (assistant/js/data.js), or when you press "Run workflow" on the
 # Actions tab. The agent's tests run first; it only deploys if they pass.
 #
 # Needs three repository secrets (Settings -> Secrets and variables -> Actions):
@@ -13,7 +14,7 @@ name: Deploy AI agent
 on:
   push:
     branches: [main]
-    paths: ["ai-agent/worker/**"]
+    paths: ["ai-agent/worker/**", "assistant/js/brain.js", "assistant/js/data.js"]
   workflow_dispatch:
 
 concurrency:

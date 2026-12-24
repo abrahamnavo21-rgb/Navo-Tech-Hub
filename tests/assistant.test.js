@@ -116,10 +116,16 @@ test("SMS text is plain, numbered and counted", () => {
   assert.match(text, /\n1\. Fees\n2\. Fee balance/);
   assert.ok(/^[\x20-\x7e\n]*$/.test(text));
   assert.deepStrictEqual([160, 161, 306, 307].map((n) => AssistBrain.smsParts("a".repeat(n))), [1, 2, 2, 3]);
+  assert.strictEqual(AssistBrain.toSms({ text: "Très bien 😊 ê", options: [] }), "Très bien  ê");
+  assert.deepStrictEqual(["é".repeat(160), "ê".repeat(71)].map(AssistBrain.smsParts), [1, 2]);
 });
 
-async function open(options = {}) {
+async function open(options = {}, ai) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, ...options });
+  if (ai) {
+    await page.route("**/ai-agent/js/config.js", (r) => r.fulfill({ contentType: "text/javascript", body: 'window.AGENT_CONFIG = { workerUrl: "https://agent.test/" };' }));
+    await page.route("https://agent.test/", async (r) => r.fulfill({ headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" }, ...(await ai(JSON.parse(r.request().postData() || "{}"))) }));
+  }
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(URL);
@@ -177,6 +183,59 @@ test("page: on a phone, tapping an example scrolls back to the answer", async ()
   const { page } = await open({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   await page.click("#try button");
   await page.waitForFunction(() => { const r = document.querySelector("#phone").getBoundingClientRect(); return r.top >= 70 && r.bottom <= innerHeight; });
+  await page.close();
+});
+
+const last = (page) => page.locator("#chat .bot:last-child .say");
+
+test("page with AI: answers questions, starts tasks, and never sends private details", async () => {
+  const sent = [];
+  const { page } = await open({}, (body) => {
+    sent.push(body);
+    const q = body.messages.at(-1).content;
+    return { json: /solde/.test(q) ? { reply: "Bien sûr.", task: "Fee balance" } : /respire/.test(q) ? { reply: "Appelez les urgences.", urgent: true } : { reply: "C'est US$180." } };
+  });
+  await page.click(".choices >> text=Exam dates");
+  await type(page, "1");
+  assert.strictEqual(sent.length, 0, "taps and numbers need no AI");
+  await type(page, "Combien coûte la classe 5 ?");
+  await page.waitForFunction(() => /C'est US\$180/.test(document.querySelector("#chat").textContent));
+  await type(page, "Quel est mon solde ?");
+  await page.waitForFunction(() => /student ID/.test(document.querySelector("#chat .bot:last-child").textContent));
+  assert.match(await last(page).textContent(), /^Bien sûr/);
+  await type(page, "SCS-104", "2468");
+  assert.match(await last(page).textContent(), /US\$70/);
+  assert.strictEqual(sent.length, 2);
+  await type(page, "Elle ne respire plus");
+  await page.waitForSelector("#inbox li.urgent");
+  assert.strictEqual(sent[2].assistant, "school");
+  assert.match(JSON.stringify(sent[2]), /Exam week/, "public answers give context");
+  assert.doesNotMatch(JSON.stringify(sent), /2468|104|Amara|US\$70/);
+  await type(page, "She can't breathe");
+  assert.strictEqual(sent.length, 3, "a clear emergency is answered at once, without waiting for AI");
+  await page.close();
+});
+
+test("page with AI: falls back to ready-made answers when the AI fails", async () => {
+  const { page, errors } = await open({}, () => ({ status: 502, json: { error: "down" } }));
+  await type(page, "How much are fees for grade 5?");
+  await page.waitForFunction(() => /US\$180 per term/.test(document.querySelector("#chat").textContent));
+  assert.match(await page.textContent("#channel-note"), /can't be reached/);
+  assert.deepStrictEqual(errors, []);
+  await page.close();
+});
+
+test("page with AI: a slow answer stays with its own organisation", async () => {
+  let release;
+  const { page } = await open({}, async () => { await new Promise((r) => (release = r)); return { json: { reply: "Late school answer" } }; });
+  await type(page, "tell me about music lessons");
+  await page.check("[name=org][value=clinic]");
+  while (!release) await page.waitForTimeout(20);
+  release();
+  await page.waitForTimeout(200);
+  assert.doesNotMatch(await page.textContent("#chat"), /Late school/);
+  await page.check("[name=org][value=school]");
+  assert.match(await page.textContent("#chat"), /Late school/);
   await page.close();
 });
 

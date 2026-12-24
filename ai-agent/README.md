@@ -215,6 +215,22 @@ conversations are refused. Also:
 
 ---
 
+## Navo Assist (the `assistant/` demo)
+
+The same Worker answers for the Navo Assist demo. Pasting your address into
+`ai-agent/js/config.js` connects both pages.
+
+- Typed questions go to Claude, which answers in the person's language using
+  only the facts in `assistant/js/data.js`.
+- Tapped choices and step-by-step tasks (sign-in, applications, bookings,
+  orders) run in the page. IDs, PINs and what people enter there are not sent
+  to Claude. The steps themselves are in English.
+- If the AI can't be reached, the page uses its ready-made answers.
+
+Its instructions are in `worker/assist.js`.
+
+---
+
 ## Tests
 
 From the repo root: `npm test`. The agent tests use a fake Claude, so they're
@@ -231,6 +247,7 @@ ai-agent/
   js/agent.js             page logic (sends messages, shows replies)
   worker/agent-worker.js  the agent: tools + agent loop (runs on Cloudflare)
   worker/services.js      ← your services and prices
+  worker/assist.js        the AI behind the Navo Assist demo
   worker/booking.js       ← your consultation hours
   worker/scheduler.js     works out free times and time zones
   worker/wrangler.toml    Worker settings

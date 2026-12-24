@@ -17,6 +17,7 @@
 
 import { BUSINESS, SERVICES } from "./services.js";
 import { BOOKING } from "./booking.js";
+import { isOrganisation, runAssist } from "./assist.js";
 import {
   generateSlots, takenSlots, reserveSlot, formatSlot, dateIn, isValidTimeZone,
 } from "./scheduler.js";
@@ -72,7 +73,8 @@ Rules for booking a free consultation:
    time is requested and the team will confirm it by email.`;
 
 // Limits that protect you from huge bills if your agent gets popular or abused.
-const MAX_TOKENS = 1024;        // max length of one AI reply
+const MAX_TOKENS = 4096;        // max length of one AI reply, including its thinking
+const EFFORT = "low";           // how hard the AI thinks: "low" is quick and cheap
 const MAX_AGENT_STEPS = 5;      // max tool-use rounds per question
 const MAX_MESSAGES = 20;        // max conversation turns we accept
 const MAX_MESSAGE_CHARS = 4000; // max characters in a single message
@@ -532,7 +534,7 @@ async function runAgent(messages, env) {
   const actionsDone = new Set(); // quote/booking at most once per question, to stop duplicates
 
   for (let step = 0; step < MAX_AGENT_STEPS; step++) {
-    const response = await callClaude(conversation, env.ANTHROPIC_API_KEY);
+    const response = await callClaude({ system: SYSTEM_PROMPT, tools: TOOLS, messages: conversation }, env.ANTHROPIC_API_KEY);
 
     // No tool requested -> this is Claude's final answer.
     if (response.stop_reason !== "tool_use") {
@@ -580,7 +582,7 @@ async function runAgent(messages, env) {
 }
 
 // Sends the conversation to Claude's API and returns its response.
-async function callClaude(conversation, apiKey) {
+async function callClaude({ system, tools, messages }, apiKey) {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -591,9 +593,10 @@ async function callClaude(conversation, apiKey) {
     body: JSON.stringify({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: SYSTEM_PROMPT,
-      tools: TOOLS,
-      messages: conversation,
+      output_config: { effort: EFFORT },
+      system,
+      tools,
+      messages,
     }),
   });
 
@@ -673,9 +676,15 @@ export default {
 
     const problem = validateMessages(body.messages);
     if (problem) return json({ error: problem }, 400, env);
+    // The Navo Assist demo page (assistant/) says which organisation it is showing.
+    if (body.assistant !== undefined && !isOrganisation(body.assistant)) {
+      return json({ error: "Unknown organisation." }, 400, env);
+    }
 
     try {
-      const result = await runAgent(body.messages, env);
+      const result = body.assistant
+        ? await runAssist(body.assistant, body.messages, (request) => callClaude(request, env.ANTHROPIC_API_KEY))
+        : await runAgent(body.messages, env);
       return json(result, 200, env);
     } catch (err) {
       console.error(err);
