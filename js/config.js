@@ -43,6 +43,10 @@ window.SITE_CONFIG = {
       answer: "We offer:\n• AI Automation (chatbots, smart workflows)\n• Website Development\n• Data & Analytics\n• Cloud Solutions\n• IT Support & Security\n• AI Training for teams\nWhich one interests you?"
     },
     {
+      keywords: ["school fees", "navo fees", "tuition"],
+      answer: "Navo Fees helps private schools split fees into small payments, record cash and mobile money, and remind parents kindly. Open it from the Services section on this page, or use the contact form and we'll help you set it up."
+    },
+    {
       keywords: ["price", "cost", "how much", "pricing", "budget", "quote", "expensive", "cheap"],
       answer: "Every project gets a clear, fixed quote after a free consultation, so you know the price up front. Small projects are very affordable. Want to book a free consultation? Just use the contact form below."
     },
