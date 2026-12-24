@@ -25,6 +25,9 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
+- **Computer vision video maker** (`vision/`): a Python tool that tracks the
+  person in a video and shows an illustrated look inside the body. See
+  [vision/README.md](vision/README.md)
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
