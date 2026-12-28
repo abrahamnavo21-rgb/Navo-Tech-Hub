@@ -39,6 +39,14 @@ apps on a web address (`https://` or `localhost`).
    - a wrong answer
    * the correct answer
    > Why it is correct
+
+   ? A question about some code (the code is optional)
+   ```
+   print(2 + 3)
+   ```
+   * 5
+   - 23
+   > Numbers are added.
    ````
 
 3. Run `npm run courses`. It checks the file and rebuilds `packs/` and `catalogue.json`.
@@ -48,6 +56,14 @@ apps on a web address (`https://` or `localhost`).
 
 **Before adding someone else's course, check its licence.** Free to read does not always
 mean free to copy. Always fill in the real author, source and licence.
+
+## The MIT course
+`mit-python-6-0001.md` is adapted from MIT OpenCourseWare under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). This means:
+- **Never charge for it or place adverts with it.** If the app stops being free, remove this course.
+- Keep the credit to the authors, and share changed versions under the same licence.
+- Do not use MIT's name or logo to suggest that MIT supports this app.
+- Some pictures in MIT's slides are excluded from the licence. None are used here.
 
 ## Good to know
 - Pictures and video are not supported yet.

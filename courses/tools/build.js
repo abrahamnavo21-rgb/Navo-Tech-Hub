@@ -20,7 +20,13 @@ function readSource(id, text) {
   let lesson, question, inCode = false;
   for (i++; i < lines.length; i++) {
     const line = lines[i];
-    if (line.startsWith("```")) inCode = !inCode;
+    if (line.startsWith("```")) {
+      inCode = !inCode;
+      if (question) {
+        if (question.options.length) fail(i, "a code example must come before the answers");
+        continue;
+      }
+    }
     else if (!inCode && line.startsWith("# ")) {
       lesson = { id: slug(line.slice(2)), title: line.slice(2).trim(), body: "", quiz: [] };
       course.lessons.push(lesson);
@@ -31,6 +37,7 @@ function readSource(id, text) {
       lesson.quiz.push(question);
       continue;
     }
+    if (question && inCode) { question.code = question.code === undefined ? line : `${question.code}\n${line}`; continue; }
     if (!line.trim() && (!lesson || question)) continue;
     if (!lesson) fail(i, "text before the first \"# Lesson title\"");
     if (!question) { lesson.body += line + "\n"; continue; }

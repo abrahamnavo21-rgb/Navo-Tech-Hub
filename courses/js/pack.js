@@ -30,8 +30,8 @@
       const quiz = (l.quiz || []).map((q) => {
         need(q && isText(q.question) && Array.isArray(q.options) && q.options.length > 1 && q.options.every(isText)
           && Number.isInteger(q.answer) && q.answer >= 0 && q.answer < q.options.length
-          && (q.why === undefined || typeof q.why === "string"), `${at} has a broken quiz.`);
-        return { question: q.question, options: [...q.options], answer: q.answer, why: q.why || "" };
+          && [q.why, q.code].every((v) => v === undefined || typeof v === "string"), `${at} has a broken quiz.`);
+        return { question: q.question, ...(q.code && { code: q.code }), options: [...q.options], answer: q.answer, why: q.why || "" };
       });
       return { id: l.id, title: l.title, body: l.body, quiz };
     });
@@ -93,6 +93,10 @@
     });
   }
 
+  // Splits text so that https addresses can be shown as links.
+  const links = (text) => text.split(/(https:\/\/[^\s<>"]*[^\s<>".,;:)])/).filter(Boolean)
+    .map((t) => (/^https:\/\//.test(t) ? { text: t, url: t } : { text: t }));
+
   const fold = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const words = (q) => fold(q).split(/\s+/).filter(Boolean);
   const matches = (text, q) => { const t = fold(text); return words(q).every((w) => t.includes(w)); };
@@ -109,5 +113,5 @@
     });
   }
 
-  root.CoursePack = { FORMAT, MAX_BYTES, validate, parse, blocks, inline, matches, searchLessons };
+  root.CoursePack = { FORMAT, MAX_BYTES, validate, parse, blocks, inline, links, matches, searchLessons };
 })(globalThis);

@@ -214,7 +214,7 @@
       })),
       el("section", { class: "section" }, el("h2", {}, "About this course"),
         el("dl", {}, [["Level", c.level], ["Author", c.author], ["Source", c.source], ["Licence", c.licence], ["Version", String(c.version)]]
-          .flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)]))),
+          .flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, Pack.links(v).map((p) => (p.url ? el("a", { href: p.url, target: "_blank", rel: "noopener" }, p.text) : p.text)))]))),
       saved && el("section", { class: "section" }, el("h2", {}, "On this device"),
         el("div", { class: "row" },
           el("button", { class: "btn", type: "button", onclick: () => share(saved) }, "Share course file"),
@@ -265,6 +265,7 @@
     } },
     el("h2", {}, "Check what you learned"),
     lesson.quiz.map((q, i) => el("fieldset", {}, el("legend", {}, `${i + 1}. `, rich(q.question)),
+      q.code && el("pre", { tabindex: "0" }, el("code", {}, q.code)),
       q.options.map((o, n) => el("label", { class: "opt" }, el("input", { type: "radio", name: `q${i}`, value: String(n) }), el("span", {}, rich(o)))))),
     el("div", { class: "row" }, check, message));
     return form;

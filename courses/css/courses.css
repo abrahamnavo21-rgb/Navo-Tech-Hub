@@ -73,7 +73,7 @@ progress::-moz-progress-bar { background: var(--blue); }
 .state { font-size: .9375rem; color: var(--soft); }
 .state.done { color: var(--good); font-weight: 600; }
 dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem 1.25rem; margin: 0; }
-dt { color: var(--soft); } dd { margin: 0; }
+dt { color: var(--soft); } dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 .back { display: inline-flex; align-items: center; min-height: 44px; }
 .reader { max-width: 42rem; }
@@ -92,6 +92,7 @@ th { border-bottom-color: var(--soft); }
 .quiz { margin-top: 2.5rem; padding-top: 2rem; border-top: 3px solid var(--blue); display: grid; gap: 1.75rem; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { padding: 0; margin-bottom: .6rem; font-weight: 600; }
+fieldset pre { margin: 0 0 .75rem; }
 .opt { display: flex; align-items: center; gap: .75rem; min-height: 48px; margin-top: .5rem; padding: .5rem .85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); cursor: pointer; }
 .opt:has(:checked) { border-color: var(--blue); background: var(--tint); }
 .opt input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }

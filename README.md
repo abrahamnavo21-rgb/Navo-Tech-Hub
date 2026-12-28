@@ -34,7 +34,8 @@ JavaScript, ready to host for free on GitHub Pages.
   those services. Edit names, prices and answers in `assistant/js/data.js`
 - **Navo Courses** (`courses/`): an installable app for studying without internet.
   Students download a course once, then read, search and take quizzes offline, and
-  can pass the course file to someone else. It has three original sample courses.
+  can pass the course file to someone else. It has three original sample courses
+  and one adapted from MIT OpenCourseWare (non-commercial licence).
   To add or edit courses, see `courses/README.md`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon

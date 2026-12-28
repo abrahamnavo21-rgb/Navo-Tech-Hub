@@ -66,6 +66,26 @@ test("lesson text becomes the right blocks", () => {
   assert.deepStrictEqual(b[5].rows, [["1", "2"]]);
 });
 
+test("only https addresses become links", () => {
+  assert.deepStrictEqual(Pack.links("See https://a.org/x/. Or javascript:alert(1)"), [{ text: "See " }, { text: "https://a.org/x/", url: "https://a.org/x/" }, { text: ". Or javascript:alert(1)" }]);
+});
+
+test("the MIT course keeps its credit and licence, and shows code in its quiz", async () => {
+  const c = load("mit-python-6-0001");
+  assert.match(c.author, /Ana Bell, Eric Grimson and John Guttag/);
+  assert.match(c.licence, /CC BY-NC-SA 4\.0/);
+  const site = await serve();
+  const { context, page } = await open(site.url, { viewport: { width: 320, height: 640 } });
+  await getCourse(page, c.title);
+  await page.goto(`${site.url}#/course/${c.id}`);
+  assert.ok(await page.getByRole("link", { name: "https://creativecommons.org/licenses/by-nc-sa/4.0/" }).isVisible());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.goto(`${site.url}#/course/${c.id}/${c.lessons[0].id}`);
+  assert.match(await page.locator("fieldset pre").first().textContent(), /type\(5\)\nprint/);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await context.close(); await site.stop();
+});
+
 test("broken or foreign files are refused with a clear message", () => {
   const good = load("databases-sql");
   assert.throws(() => Pack.parse("hello"), /not a Navo course file/);

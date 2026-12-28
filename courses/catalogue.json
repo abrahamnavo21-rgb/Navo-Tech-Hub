@@ -39,6 +39,25 @@
       ]
     },
     {
+      "id": "mit-python-6-0001",
+      "version": 1,
+      "title": "Computer Science in Python, adapted from MIT 6.0001",
+      "subject": "Programming",
+      "level": "University, first year",
+      "summary": "The first four lectures of an MIT course for students with little or no programming experience. Covers how computers follow recipes, branching and loops, searching for answers, and functions.",
+      "author": "Ana Bell, Eric Grimson and John Guttag. Adapted by Navo Tech Hub.",
+      "source": "6.0001 Introduction to Computer Science and Programming in Python, Fall 2016. MIT OpenCourseWare, https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/. Changes: slides from lectures 1 to 4 rewritten as short lessons, examples shortened, some quiz questions and all answer explanations added. MIT has not reviewed or endorsed this version.",
+      "licence": "CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/. You may copy and adapt this course if you give credit, do not use it commercially, and share it under the same licence.",
+      "file": "packs/mit-python-6-0001.json",
+      "bytes": 16698,
+      "lessons": [
+        "What is computation?",
+        "Branching and iteration",
+        "Strings, guessing and bisection",
+        "Decomposition, abstraction and functions"
+      ]
+    },
+    {
       "id": "programming-python",
       "version": 1,
       "title": "Introduction to Programming with Python",
