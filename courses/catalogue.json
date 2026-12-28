@@ -1,0 +1,61 @@
+{
+  "courses": [
+    {
+      "id": "computer-networks",
+      "version": 1,
+      "title": "How Computer Networks Work",
+      "subject": "Networks",
+      "level": "Beginner",
+      "summary": "Follow a message from your phone to a website and back. Learn about addresses, packets, routers, and why a local network still works without internet.",
+      "author": "Navo Tech Hub",
+      "source": "Original sample course",
+      "licence": "Sample course, free to use and share",
+      "file": "packs/computer-networks.json",
+      "bytes": 8474,
+      "lessons": [
+        "What a network is",
+        "Addresses and names",
+        "Packets and routers",
+        "Staying safe on a network"
+      ]
+    },
+    {
+      "id": "databases-sql",
+      "version": 1,
+      "title": "Databases and SQL",
+      "subject": "Databases",
+      "level": "Beginner",
+      "summary": "Learn how schools, shops and clinics keep records. Design simple tables, ask questions with SQL, and join information together.",
+      "author": "Navo Tech Hub",
+      "source": "Original sample course",
+      "licence": "Sample course, free to use and share",
+      "file": "packs/databases-sql.json",
+      "bytes": 7940,
+      "lessons": [
+        "Tables, rows and keys",
+        "Asking questions with SELECT",
+        "Changing information",
+        "Joining tables"
+      ]
+    },
+    {
+      "id": "programming-python",
+      "version": 1,
+      "title": "Introduction to Programming with Python",
+      "subject": "Programming",
+      "level": "Beginner",
+      "summary": "Write your first programs. Learn values, decisions, loops and functions, with small examples you can work through on paper.",
+      "author": "Navo Tech Hub",
+      "source": "Original sample course",
+      "licence": "Sample course, free to use and share",
+      "file": "packs/programming-python.json",
+      "bytes": 8093,
+      "lessons": [
+        "Values and variables",
+        "Making decisions",
+        "Repeating with loops",
+        "Writing functions"
+      ]
+    }
+  ]
+}
