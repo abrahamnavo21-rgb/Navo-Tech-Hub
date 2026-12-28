@@ -1,6 +1,10 @@
 import csv
+import json
 import os
 import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import cv2
 import numpy as np
@@ -9,8 +13,9 @@ import pytest
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
+import phone
 from rules import LineCounter, ZoneAlert
-from track import load_settings, run
+from track import LatestFrame, load_settings, run
 from tracker import Tracker
 
 
@@ -91,7 +96,7 @@ def test_supplied_settings_are_valid():
 
 @pytest.mark.parametrize("old, new, message", [
     ("model: fast", "model: huge", "model must be"),
-    ("start: [0.5, 0.0]", "start: [5, 0]", "count_line start"),
+    ("start: [0.2, 0.6]", "start: [5, 0]", "count_line start"),
     ("confidence: 0.5", "confidence: high", "confidence must be"),
 ])
 def test_bad_settings_are_explained(tmp_path, old, new, message):
@@ -118,10 +123,87 @@ def test_whole_run_on_a_video(tmp_path):
         return np.array([(x, y, x + bw, y + bh, 0.9)], float)
 
     settings = load_settings(os.path.join(HERE, "settings.yaml"))
-    settings["alert_zone"]["seconds"] = 2
+    settings["count_line"] = {"start": [0.5, 0], "end": [0.5, 1]}
+    settings["alert_zone"] = {"corners": [[0, 0.5], [0.4, 0.5], [0.4, 1], [0, 1]], "seconds": 2}
     counter, base = run(video, settings, str(tmp_path / "out"), detect=detect)
     assert counter.line.count == {"in": 1, "out": 0} and counter.alerts == 1
     with open(base + ".csv") as f:
         assert [r["event"] for r in csv.DictReader(f)] == ["in", "alert"]
     saved = cv2.VideoCapture(base + ".mp4")
     assert saved.get(cv2.CAP_PROP_FRAME_COUNT) == 60 and saved.get(cv2.CAP_PROP_FPS) == 10
+
+
+@pytest.fixture
+def ntfy():
+    """A stand-in for the ntfy server. The first `fail` requests are refused."""
+    class Server(HTTPServer):
+        got, fail = [], 0
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            refuse = self.server.fail > 0
+            self.server.fail -= 1
+            if not refuse:
+                self.server.got.append(body)
+            self.send_response(503 if refuse else 200)
+            self.end_headers()
+
+        def log_message(self, *args):
+            pass
+
+    server = Server(("127.0.0.1", 0), Handler)
+    server.got = []
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server, {"server": f"http://127.0.0.1:{server.server_port}", "topic": "t"}
+    server.shutdown()
+
+
+def test_phone_limits_messages_and_mentions_skipped_ones(ntfy):
+    server, saved = ntfy
+    now = [0]
+    p = phone.Phone(saved, 60, clock=lambda: now[0])
+    for now[0] in (0, 10, 20, 70):
+        p.alert("Hello.")
+    p.close()
+    assert [m["message"] for m in server.got] == ["Hello.", "Hello. (2 more since the last message.)"]
+    assert server.got[0]["topic"] == "t"
+
+
+def test_phone_tries_again_after_a_failure(ntfy, monkeypatch):
+    server, saved = ntfy
+    monkeypatch.setattr(phone, "RETRY_AFTER", (0, 0))
+    server.fail = 2
+    p = phone.Phone(saved, 60)
+    p.alert("Hello.")
+    p.close()
+    assert len(server.got) == 1
+
+
+def test_phone_setup_keeps_the_same_topic(tmp_path, monkeypatch):
+    sent = []
+    monkeypatch.setattr("builtins.input", lambda *_: "")
+    monkeypatch.setattr(phone, "send", lambda p, *_: sent.append(p["topic"]))
+    path = str(tmp_path / "phone.yaml")
+    assert phone.load(path) is None
+    phone.setup(path)
+    phone.setup(path)
+    assert len(sent) == 2 and sent[0] == sent[1] and len(sent[0]) > 20
+
+
+def test_slow_computer_gets_the_newest_picture():
+    class Camera:
+        n = 0
+
+        def read(self):
+            time.sleep(0.01)
+            self.n += 1
+            return self.n <= 50, self.n
+
+    camera = LatestFrame(Camera())
+    seen = []
+    while (got := camera.read())[0]:
+        seen.append(got[1])
+        time.sleep(0.1)
+    camera.close()
+    assert len(seen) < 15 and seen == sorted(seen) and seen[2] > 10

@@ -2,11 +2,13 @@
 
     python track.py video.mp4
     python track.py 0 --show            (webcam)
+    python track.py --setup-phone       (alerts on your phone)
 """
 import argparse
 import csv
 import os
 import sys
+import threading
 import time
 from collections import defaultdict, deque
 
@@ -14,6 +16,7 @@ import cv2
 import numpy as np
 import yaml
 
+import phone
 from detector import MODELS, Detector, model_path
 from rules import LineCounter, ZoneAlert
 from tracker import Tracker
@@ -43,10 +46,12 @@ def load_settings(path):
     number(s, "frames_per_second", 1, 60)
     number(s, "remember_seconds", 0, 60)
     number(s, "trail_seconds", 0, 60)
+    number(s, "phone_gap_seconds", 0, 86400)
     if s.get("model") not in MODELS:
         raise ValueError("model must be " + " or ".join(MODELS))
-    if not isinstance(s.get("blur_heads"), bool):
-        raise ValueError("blur_heads must be true or false")
+    for key in ("blur_heads", "save_video"):
+        if not isinstance(s.get(key), bool):
+            raise ValueError(f"{key} must be true or false")
     if s.get("count_line"):
         for name in ("start", "end"):
             point(f"count_line {name}", s["count_line"].get(name))
@@ -148,13 +153,44 @@ class PeopleCounter:
         return "   ".join(parts)
 
 
-def run(source, settings, folder, show=False, seconds=None, detect=None):
+class LatestFrame:
+    """Reads a camera in the background and hands over only the newest picture.
+
+    Without this, a computer slower than the camera falls further and further behind."""
+
+    def __init__(self, capture):
+        self.capture, self.frame, self.stopped = capture, None, False
+        self.ready = threading.Condition()
+        self.thread = threading.Thread(target=self._work, daemon=True)
+        self.thread.start()
+
+    def _work(self):
+        ok = True
+        while ok and not self.stopped:
+            ok, frame = self.capture.read()
+            with self.ready:
+                self.frame, self.stopped = frame if ok else None, self.stopped or not ok
+                self.ready.notify()
+
+    def read(self):
+        """Waits for a new picture. (False, None) means the camera has gone."""
+        with self.ready:
+            self.ready.wait_for(lambda: self.frame is not None or self.stopped, timeout=20)
+            frame, self.frame = self.frame, None
+        return frame is not None, frame
+
+    def close(self):
+        self.stopped = True
+        self.thread.join(5)
+
+
+def run(source, settings, folder, show=False, seconds=None, detect=None, messages=None):
     """Stage 1: reads the frames, and saves the video and the list of events."""
     live = source.isdigit() or "://" in source
     if not live and not os.path.isfile(source):
         raise ValueError(f"no video file at {source}")
     capture = cv2.VideoCapture(int(source) if source.isdigit() else source)
-    writer = None
+    writer = camera = None
     try:
         ok, frame = capture.read()
         if not ok:
@@ -170,12 +206,15 @@ def run(source, settings, folder, show=False, seconds=None, detect=None):
         os.makedirs(folder, exist_ok=True)
         name = "camera" if live else os.path.splitext(os.path.basename(source))[0]
         base = os.path.join(folder, f"{name}-{time.strftime('%Y%m%d-%H%M%S')}")
-        writer = cv2.VideoWriter(base + ".mp4", cv2.VideoWriter_fourcc(*"mp4v"), out_rate, (width, height))
-        if not writer.isOpened():
-            raise ValueError(f"could not create {base}.mp4")
+        if settings["save_video"]:
+            writer = cv2.VideoWriter(base + ".mp4", cv2.VideoWriter_fourcc(*"mp4v"), out_rate, (width, height))
+            if not writer.isOpened():
+                raise ValueError(f"could not create {base}.mp4")
+        if live:
+            camera = LatestFrame(capture)
         with open(base + ".csv", "w", newline="", encoding="utf-8") as f:
             log = csv.writer(f)
-            log.writerow(("seconds", "person_id", "event"))
+            log.writerow(("time", "seconds", "person_id", "event"))
             began, index, written = time.monotonic(), 0, 0
             try:
                 while ok:
@@ -185,13 +224,17 @@ def run(source, settings, folder, show=False, seconds=None, detect=None):
                     if index % step == 0:
                         events, picture = counter.process(frame, now)
                         for when, person, what in events:
-                            log.writerow((f"{when:.1f}", person, what))
+                            clock = time.strftime("%Y-%m-%d %H:%M:%S") if live else ""
+                            log.writerow((clock, f"{when:.1f}", person, what))
+                            if what == "alert" and messages:
+                                messages.alert(f"Someone has stayed at the entrance for "
+                                               f"{settings['alert_zone']['seconds']:g} seconds.")
                             text = "ALERT: stayed in the zone" if what == "alert" else f"went {what}"
                             print(f"{when:7.1f}s  person {person} {text}")
                         f.flush()
                         # A camera delivers pictures unevenly: repeat or skip to keep real speed.
                         due = int(now * out_rate) + 1 if live else written + 1
-                        for _ in range(due - written):
+                        for _ in range(due - written if writer else 0):
                             writer.write(picture)
                         written = max(written, due)
                         if show:
@@ -199,11 +242,18 @@ def run(source, settings, folder, show=False, seconds=None, detect=None):
                             if cv2.waitKey(1) & 0xFF == ord("q"):
                                 break
                     index += 1
-                    ok, frame = capture.read()
+                    ok, frame = (camera or capture).read()
+                if live and not ok:
+                    print("The camera stopped sending pictures.")
+                    if messages:
+                        messages.notice("People tracker stopped", "The camera stopped sending pictures. "
+                                        "No alerts will arrive until you start it again.")
             except KeyboardInterrupt:
                 print("\nStopped.")
         return counter, base
     finally:
+        if camera is not None:
+            camera.close()
         capture.release()
         if writer is not None:
             writer.release()
@@ -213,25 +263,42 @@ def run(source, settings, folder, show=False, seconds=None, detect=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Detect, follow and count people in a video.")
-    parser.add_argument("source", help="a video file, a camera number (0 is the webcam), or an rtsp:// address")
+    parser.add_argument("source", nargs="?", help="a video file, a camera number (0 is the webcam), or an rtsp:// address")
     parser.add_argument("--settings", default=os.path.join(HERE, "settings.yaml"))
     parser.add_argument("--output", default=os.path.join(HERE, "output"), help="folder for the results")
     parser.add_argument("--show", action="store_true", help="show the video while it runs; press q to stop")
     parser.add_argument("--seconds", type=float, help="stop after this many seconds of video")
+    parser.add_argument("--setup-phone", action="store_true", help="get alerts on your phone")
     args = parser.parse_args()
+    if args.setup_phone:
+        try:
+            return phone.setup()
+        except (OSError, ValueError, yaml.YAMLError) as e:
+            sys.exit(f"Could not set up the phone: {e}")
+    if not args.source:
+        parser.error("give a video file or a camera number")
+    messages = None
     try:
         settings = load_settings(args.settings)
     except (OSError, ValueError, yaml.YAMLError) as e:
         sys.exit(f"Problem in the settings file: {e}")
     try:
-        counter, base = run(args.source, settings, args.output, args.show, args.seconds)
-    except (OSError, ValueError, RuntimeError) as e:
+        # A recorded video is in the past, so it never sends anything to the phone.
+        saved = None if os.path.isfile(args.source) else phone.load()
+        if saved:
+            messages = phone.Phone(saved, settings["phone_gap_seconds"])
+            print("Phone alerts are on.")
+        counter, base = run(args.source, settings, args.output, args.show, args.seconds, messages=messages)
+    except (OSError, ValueError, RuntimeError, yaml.YAMLError) as e:
         sys.exit(f"Error: {e}")
+    finally:
+        if messages:
+            messages.close()
     if counter.line:
         print(f"In: {counter.line.count['in']}   Out: {counter.line.count['out']}")
     if counter.zone:
         print(f"Alerts: {counter.alerts}")
-    print(f"Saved {base}.mp4 and {base}.csv")
+    print(f"Saved {base}.csv" + (f" and {base}.mp4" if settings["save_video"] else ""))
 
 
 if __name__ == "__main__":

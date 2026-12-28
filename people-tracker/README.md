@@ -4,7 +4,7 @@ Finds people in a video or from a camera, gives each one an ID, and follows them
 
 - **Paths**: a trail behind each person
 - **Counts**: how many cross a line, in and out
-- **Alerts**: someone stays in an area longer than you allow
+- **Alerts**: someone stays in an area longer than you allow, with a message to your phone
 
 ```
 Video → frames → person detector → tracker (assigns IDs) → paths, counts, alerts
@@ -30,6 +30,32 @@ The first run downloads the detection model (36 MB). Add `--seconds 20` to try a
 Results go in `output/`: the video with everything drawn on it (open it in VLC if your
 player shows no picture), and a `.csv` list of every crossing and alert that opens in Excel.
 
+## Alerts on your phone
+
+Uses [ntfy](https://ntfy.sh), a free app that needs no account. Set it up once:
+
+```bash
+python track.py --setup-phone
+```
+
+It gives you a private topic name to enter in the app, then sends a test. From then on, cameras send:
+
+- a message when someone stays in the zone too long, at most one every 2 minutes (`phone_gap_seconds`)
+- a message if the camera stops sending pictures
+
+Recorded videos never send messages. Messages contain words only, no pictures, and pass through the
+ntfy.sh server. Anyone with the topic name can read them, so keep it private: it is saved in
+`phone.yaml`, which is not uploaded to GitHub. Delete that file to turn phone alerts off.
+
+## At a shop entrance
+
+- Mount the camera inside, high up, looking at the door, with **people's feet in view**
+- Put the line on the floor just inside the door, away from where people stand and wait
+- The zone is for people who linger. Staff who stand in it cause alerts too
+- For all-day use set `save_video: false`: the list of events is small, but video fills the disk
+- The computer must stay on and awake. If the program or computer stops, no alerts are sent
+- Put up a sign saying that the entrance is filmed
+
 ## Set the line and the zone
 
 Edit `settings.yaml`. Positions are fractions of the picture: `[0, 0]` is the top left and
@@ -53,13 +79,14 @@ Edit `settings.yaml`. Positions are fractions of the picture: `[0, 0]` is the to
 - **IDs can swap** when people in a group pass close to each other or behind something. The
   highest ID is not the number of different people: use the line counts instead
 - Someone who leaves and comes back gets a new ID
-- Alerts are shown on screen and saved in the list. They are not sent to a phone
+- A phone message needs an internet connection. It is tried four times, then given up
+- If a network camera drops out, the program stops and must be started again
 - Do not rely on it alone for safety or security
 
 ## Privacy
 
 Filming and tracking people is regulated in many countries: check whether you need notices or
-consent. There is no face recognition, nothing is uploaded, and heads are blurred in the saved
+consent. There is no face recognition, no pictures are uploaded, and heads are blurred in the saved
 video. The blur misses anyone the detector misses, so treat the videos as personal data and
 delete them when you no longer need them.
 
