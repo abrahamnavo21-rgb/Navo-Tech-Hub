@@ -38,6 +38,10 @@ JavaScript, ready to host for free on GitHub Pages.
   receipts for WhatsApp or SMS. It works offline. Records are saved only in the
   school's own browser, so schools must keep backup files. It does not collect
   money itself: parents pay the school directly and staff record the payment
+- **Navo Match Analyst** (`match-analyst/`): a service for football coaches. Upload a
+  match video and get player movement, passes, defensive weaknesses, tactical
+  mistakes, a training plan and a PDF report. It needs its own server and does not
+  run on GitHub Pages: see `match-analyst/README.md`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
