@@ -32,6 +32,10 @@ JavaScript, ready to host for free on GitHub Pages.
   answers, and uses real AI for typed questions once the agent is connected
   (see `ai-agent/README.md`). The WhatsApp and SMS views are previews, not connected to
   those services. Edit names, prices and answers in `assistant/js/data.js`
+- **Navo Match Analysis** (`football/`): a separate web service where football
+  coaches upload match videos and get player tracking, passes, weaknesses,
+  training exercises and a PDF report. It needs its own server (it does not run
+  on GitHub Pages). See `football/README.md`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
