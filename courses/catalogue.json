@@ -1,0 +1,80 @@
+{
+  "courses": [
+    {
+      "id": "computer-networks",
+      "version": 1,
+      "title": "How Computer Networks Work",
+      "subject": "Networks",
+      "level": "Beginner",
+      "summary": "Follow a message from your phone to a website and back. Learn about addresses, packets, routers, and why a local network still works without internet.",
+      "author": "Navo Tech Hub",
+      "source": "Original sample course",
+      "licence": "Sample course, free to use and share",
+      "file": "packs/computer-networks.json",
+      "bytes": 8474,
+      "lessons": [
+        "What a network is",
+        "Addresses and names",
+        "Packets and routers",
+        "Staying safe on a network"
+      ]
+    },
+    {
+      "id": "databases-sql",
+      "version": 1,
+      "title": "Databases and SQL",
+      "subject": "Databases",
+      "level": "Beginner",
+      "summary": "Learn how schools, shops and clinics keep records. Design simple tables, ask questions with SQL, and join information together.",
+      "author": "Navo Tech Hub",
+      "source": "Original sample course",
+      "licence": "Sample course, free to use and share",
+      "file": "packs/databases-sql.json",
+      "bytes": 7940,
+      "lessons": [
+        "Tables, rows and keys",
+        "Asking questions with SELECT",
+        "Changing information",
+        "Joining tables"
+      ]
+    },
+    {
+      "id": "mit-python-6-0001",
+      "version": 1,
+      "title": "Computer Science in Python, adapted from MIT 6.0001",
+      "subject": "Programming",
+      "level": "University, first year",
+      "summary": "The first four lectures of an MIT course for students with little or no programming experience. Covers how computers follow recipes, branching and loops, searching for answers, and functions.",
+      "author": "Ana Bell, Eric Grimson and John Guttag. Adapted by Navo Tech Hub.",
+      "source": "6.0001 Introduction to Computer Science and Programming in Python, Fall 2016. MIT OpenCourseWare, https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/. Changes: slides from lectures 1 to 4 rewritten as short lessons, examples shortened, some quiz questions and all answer explanations added. MIT has not reviewed or endorsed this version.",
+      "licence": "CC BY-NC-SA 4.0, https://creativecommons.org/licenses/by-nc-sa/4.0/. You may copy and adapt this course if you give credit, do not use it commercially, and share it under the same licence.",
+      "file": "packs/mit-python-6-0001.json",
+      "bytes": 16698,
+      "lessons": [
+        "What is computation?",
+        "Branching and iteration",
+        "Strings, guessing and bisection",
+        "Decomposition, abstraction and functions"
+      ]
+    },
+    {
+      "id": "programming-python",
+      "version": 1,
+      "title": "Introduction to Programming with Python",
+      "subject": "Programming",
+      "level": "Beginner",
+      "summary": "Write your first programs. Learn values, decisions, loops and functions, with small examples you can work through on paper.",
+      "author": "Navo Tech Hub",
+      "source": "Original sample course",
+      "licence": "Sample course, free to use and share",
+      "file": "packs/programming-python.json",
+      "bytes": 8093,
+      "lessons": [
+        "Values and variables",
+        "Making decisions",
+        "Repeating with loops",
+        "Writing functions"
+      ]
+    }
+  ]
+}

@@ -32,6 +32,11 @@ JavaScript, ready to host for free on GitHub Pages.
   answers, and uses real AI for typed questions once the agent is connected
   (see `ai-agent/README.md`). The WhatsApp and SMS views are previews, not connected to
   those services. Edit names, prices and answers in `assistant/js/data.js`
+- **Navo Courses** (`courses/`): an installable app for studying without internet.
+  Students download a course once, then read, search and take quizzes offline, and
+  can pass the course file to someone else. It has three original sample courses
+  and one adapted from MIT OpenCourseWare (non-commercial licence).
+  To add or edit courses, see `courses/README.md`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
