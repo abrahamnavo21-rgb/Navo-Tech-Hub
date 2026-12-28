@@ -1,0 +1,25 @@
+# People tracker settings.
+#
+# Positions are fractions of the picture, so they work at any video size:
+#   [0, 0] = top left    [1, 0] = top right
+#   [0, 1] = bottom left [1, 1] = bottom right
+# A person's position is the point between their feet (bottom middle of the box).
+
+# People crossing this line are counted. The arrow drawn on the video points "in".
+# To swap in and out, swap start and end. To turn counting off: count_line: null
+count_line:
+  start: [0.5, 0.0]
+  end: [0.5, 1.0]
+
+# An alert is raised when someone stays in this area too long.
+# List 3 or more corners, in order. To turn alerts off: alert_zone: null
+alert_zone:
+  corners: [[0.05, 0.55], [0.40, 0.55], [0.40, 0.95], [0.05, 0.95]]
+  seconds: 10
+
+model: fast             # fast, or accurate (about 2-3 times slower)
+confidence: 0.5         # 0 to 1. Lower finds more people but makes more mistakes
+frames_per_second: 10   # frames checked per second of video. Lower is faster
+remember_seconds: 2     # how long a hidden person keeps their ID
+trail_seconds: 4        # length of the path drawn behind each person
+blur_heads: true        # hide faces in the saved video
