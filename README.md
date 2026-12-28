@@ -25,7 +25,7 @@ JavaScript, ready to host for free on GitHub Pages.
   Spin it, see through it, pull it apart, and tap any part for a simple
   explanation. Works on phones and laptops. Edit the words in
   `engine/js/parts.js`
-- **Obsidian spider** (`spider/`): an animated glass spider on a web that shakes.
+- **Hairy spider** (`spider/`): a realistic animated wolf spider on a web that shakes.
   Move to lead it, tap to drop a fly. Works on phones and laptops
 - **Navo Assist** (`assistant/`): a sales demo of a digital assistant for
   schools, hospitals, clinics and businesses. The same conversation can be shown
