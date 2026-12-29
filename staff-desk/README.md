@@ -32,7 +32,20 @@ uvicorn staffdesk.server:app
 Open http://localhost:8000 and create your account. Reminders are only sent while the program is running. If it was
 off, it catches up when it starts.
 
-**On a server**, with Docker:
+**Online, with Render** (the easiest way; about $7.25 a month in December 2026, check
+[their prices](https://render.com/pricing)):
+
+1. Sign up at https://render.com with your GitHub account and add a payment card
+2. Choose **New**, then **Blueprint**, and pick this repository. Render reads `render.yaml` and shows what it will create
+3. Press **Deploy Blueprint** and wait until the service is live
+4. Open its `onrender.com` address and **create your account at once**. The first person to do so owns the app, and then
+   sign-up closes
+5. To turn on email or AI, open the service, then **Environment**, and add the settings below
+
+Render encrypts the disk and keeps a daily copy for seven days. Free plans do not work: they cannot keep files or send
+email.
+
+**On your own server**, with Docker:
 
 ```bash
 docker build -t staff-desk staff-desk
@@ -41,8 +54,7 @@ docker run -d --restart unless-stopped -p 127.0.0.1:8000:8000 -v staff:/data --e
 
 Put it behind a web server that provides https (Caddy or nginx), and allow request bodies of 10 MB there. Create your
 account straight away: the first account is open to whoever arrives first, and then sign-up closes. Run one copy only.
-Add `--proxy-headers --forwarded-allow-ips=<proxy address>` to the command so that sign-in limits see each visitor's
-address.
+Set `FORWARDED_ALLOW_IPS=<proxy address>` so that sign-in limits see each visitor's address.
 
 ## Settings
 
@@ -64,7 +76,8 @@ For Gmail: host `smtp.gmail.com`, your address as the user, and an
 [app password](https://support.google.com/accounts/answer/185833), not your normal one. Then press **Send a test email**
 in Settings.
 
-**Forgot the password?** On the machine that runs it: `python -m staffdesk.admin owner@example.com`
+**Forgot the password?** On the machine that runs it (on Render: the service's **Shell** page):
+`python -m staffdesk.admin owner@example.com`
 
 ## When reminders go out
 

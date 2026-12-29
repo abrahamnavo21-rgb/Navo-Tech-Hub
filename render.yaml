@@ -1,0 +1,23 @@
+# Puts Navo Staff Desk (staff-desk/) online at https://render.com. Steps: staff-desk/README.md
+services:
+  - type: web
+    name: navo-staff-desk
+    runtime: docker
+    dockerfilePath: ./staff-desk/Dockerfile
+    dockerContext: ./staff-desk
+    region: frankfurt            # cannot be changed later
+    plan: 0.5c-512mb             # the smallest paid plan. Free plans cannot keep files or send email
+    healthCheckPath: /api/about
+    disk:                        # staff records and scans. It can be made bigger later, not smaller
+      name: staff-data
+      mountPath: /data
+      sizeGB: 1
+    buildFilter:                 # changes to the rest of the website do not restart the app
+      paths:
+        - staff-desk/**
+        - render.yaml
+    envVars:
+      - key: STAFF_HTTPS
+        value: "1"
+      - key: FORWARDED_ALLOW_IPS # the app is only reachable through Render's proxy
+        value: "*"

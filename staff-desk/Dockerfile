@@ -5,9 +5,10 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY staffdesk staffdesk
 COPY web web
+COPY start.sh .
 ENV STAFF_DATA=/data PYTHONUNBUFFERED=1
-RUN useradd --system desk && mkdir -p /data && chown desk /data && chmod 700 /data
-USER desk
+RUN useradd --system desk && mkdir -p /data
 VOLUME /data
 EXPOSE 8000
-CMD ["uvicorn", "staffdesk.server:app", "--host", "0.0.0.0", "--port", "8000"]
+# Starts as root only to prepare /data, then runs the app as "desk"
+ENTRYPOINT ["sh", "/app/start.sh"]
