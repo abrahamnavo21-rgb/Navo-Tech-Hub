@@ -40,6 +40,10 @@ JavaScript, ready to host for free on GitHub Pages.
   businesses. It tracks when documents expire, prepares employee records, sends renewal
   reminders, and has an AI assistant that reads scans and answers questions. It needs its
   own server and does not run on GitHub Pages: see `staff-desk/README.md`
+- **Navo Car Check** (`car-check/`): a guided car inspection before buying or selling. It asks for
+  photos, uses AI to mark damage on them, goes through the papers and the test drive, and gives a
+  verdict, a score and a PDF report. It needs its own server and does not run on GitHub Pages: see
+  `car-check/README.md`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
