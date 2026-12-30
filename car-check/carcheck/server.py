@@ -97,12 +97,12 @@ def _signup_open():
 
 
 def _public(a):
-    return {k: a[k] for k in ("name", "email", "ai")}
+    return {k: a[k] for k in ("name", "email", "ai", "language")}
 
 
 @app.get("/api/about")
 def about():
-    return {"signup": _signup_open(), "ai": config.AI, "max_photos": config.MAX_PHOTOS, "fuels": rules.FUELS, "gearboxes": rules.GEARBOXES, "levels": rules.LEVELS,
+    return {"signup": _signup_open(), "ai": config.AI, "max_photos": config.MAX_PHOTOS, "fuels": rules.FUELS, "gearboxes": rules.GEARBOXES, "levels": rules.LEVELS, "languages": rules.LANGUAGES,
             "photos": [{"key": k, "name": n, "hint": h, "required": r} for k, (n, h, r) in rules.PHOTOS.items()],
             "checks": [{"key": k, "group": g, "question": q, "required": r, "fuels": f} for k, (g, q, _, _, r, f) in rules.CHECKS.items()]}
 
@@ -147,7 +147,7 @@ def me(a: Account):
 
 @app.put("/api/me")
 def save_me(body: forms.Settings, a: Account):
-    db.update_account(a["id"], body.name, body.ai)
+    db.update_account(a["id"], body.name, body.ai, body.language)
     return _public(db.account(a["id"]))
 
 

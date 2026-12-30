@@ -1,5 +1,6 @@
 // One car: its details, photos, checks and result.
 import { api, ApiError, busy, confirmBox, count, dialog, el, money, shrink, toast, whole } from './lib.js';
+import { currencies, defaults, remember } from './region.js';
 import { aiOn, alertLine, button, carName, field, options, state } from './state.js';
 
 const STEPS = [['photos', 'Photos'], ['checks', 'Checks'], ['result', 'Result']];
@@ -77,7 +78,7 @@ function paintBody() { body.replaceChildren(...[{ photos, checks, result }[step]
 // ---------- details ----------
 
 export function detailsForm(d, done, cancel) {
-  const old = d ?? { purpose: 'buy', fuel: 'petrol', gearbox: 'manual', unit: 'km', currency: 'USD' };
+  const old = d ?? { purpose: 'buy', fuel: 'petrol', gearbox: 'manual', ...defaults() };
   const error = alertLine();
   const go = el('button', { class: 'main', type: 'submit' }, d ? 'Save' : 'Continue to photos');
   const text = (name, more = {}) => el('input', { name, value: old[name] ?? '', maxlength: '120', ...more });
@@ -88,6 +89,7 @@ export function detailsForm(d, done, cancel) {
       const json = Object.fromEntries(new FormData(form));
       for (const k of ['year', 'mileage', 'price']) json[k] = whole(json[k]);
       const saved = await api(d ? url() : 'cars', { method: d ? 'PUT' : 'POST', json });
+      if (!d) remember(json);
       done(saved);
     });
   } },
@@ -99,7 +101,7 @@ export function detailsForm(d, done, cancel) {
       field('Mileage', number('mileage'), 'as the seller states it'), field('Unit', el('select', { name: 'unit' }, options({ km: 'km', miles: 'miles' }, old.unit))),
       field('VIN or chassis number', text('vin', { maxlength: '40', autocapitalize: 'characters', autocomplete: 'off', spellcheck: 'false' }), 'from the papers'),
       field('Number plate', text('plate', { autocomplete: 'off' })), field('Colour', text('colour')),
-      field('Asking price', number('price')), field('Currency', text('currency', { maxlength: '8' }))),
+      field('Asking price', number('price')), field('Currency', text('currency', { maxlength: '8', list: 'currencies', autocapitalize: 'characters', autocomplete: 'off' })), el('datalist', { id: 'currencies' }, currencies.map((c) => el('option', { value: c })))),
     field('What the seller says', el('textarea', { name: 'notes', rows: '3', maxlength: '3000', value: old.notes ?? '' }), 'optional'),
     error, el('div', { class: 'row' }, go, cancel && button('Cancel', cancel, '')));
   return form;

@@ -80,3 +80,4 @@ class Judge(BaseModel):
 class Settings(BaseModel):
     name: Needed
     ai: bool
+    language: Literal[*rules.LANGUAGES] = "English"

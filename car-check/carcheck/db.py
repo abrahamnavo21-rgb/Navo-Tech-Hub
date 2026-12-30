@@ -12,7 +12,8 @@ from . import config, rules
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS account (
-  id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created REAL NOT NULL, name TEXT NOT NULL, ai INTEGER NOT NULL DEFAULT 1);
+  id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, password TEXT NOT NULL, created REAL NOT NULL, name TEXT NOT NULL, ai INTEGER NOT NULL DEFAULT 1,
+  language TEXT NOT NULL DEFAULT 'English');
 CREATE TABLE IF NOT EXISTS session (token TEXT PRIMARY KEY, account INTEGER NOT NULL REFERENCES account(id) ON DELETE CASCADE, expires REAL NOT NULL);
 -- details, checks, costs, cleared and reading hold JSON. `run` names the AI inspection that is under way.
 CREATE TABLE IF NOT EXISTS car (
@@ -54,6 +55,8 @@ def init():
     os.chmod(config.DATA, 0o700)
     with connect() as con:
         con.executescript(SCHEMA)
+        if "language" not in {r["name"] for r in con.execute("PRAGMA table_info(account)")}:
+            con.execute("ALTER TABLE account ADD COLUMN language TEXT NOT NULL DEFAULT 'English'")
         # An inspection that was under way when the program stopped will not finish.
         con.execute("UPDATE car SET run = NULL, error = 'The inspection was interrupted. Start it again.' WHERE run IS NOT NULL")
 
@@ -136,9 +139,9 @@ def account(aid):
         return _account(con.execute("SELECT * FROM account WHERE id = ?", (aid,)).fetchone())
 
 
-def update_account(aid, name, ai):
+def update_account(aid, name, ai, language):
     with connect() as con:
-        con.execute("UPDATE account SET name = ?, ai = ? WHERE id = ?", (name, int(ai), aid))
+        con.execute("UPDATE account SET name = ?, ai = ?, language = ? WHERE id = ?", (name, int(ai), language, aid))
 
 
 def delete_account(aid):

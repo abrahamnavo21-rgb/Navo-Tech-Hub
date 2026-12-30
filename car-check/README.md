@@ -78,6 +78,14 @@ for all minor ones). These numbers are a starting point: change them in `rules.p
 It also tests the VIN itself: the letters on any 17-character VIN, and the check digit and model year on cars made for North
 America. Shorter chassis numbers, as on cars built for Japan, are accepted.
 
+## Use in any country
+
+- Currency and km or miles are guessed from the country in the browser's language setting. People can choose any currency, and
+  the app remembers the last choice (`web/region.js`)
+- In Settings, each account chooses the language in which the AI writes its findings: 25 languages in the Latin, Greek and
+  Cyrillic alphabets. The rest of the app and the report headings are in English
+- The questions about papers are general. Registration, tax and roadworthiness rules differ by country and are not checked
+
 ## What it cannot do
 
 - See inside the engine and gearbox, or find every crash repair. A mechanic can
@@ -105,7 +113,7 @@ carcheck/photos.py    turns, shrinks and cleans each photo
 carcheck/report.py    the PDF report
 carcheck/server.py    accounts, cars and photos
 carcheck/sample/      the invented car
-web/                  what people see
+web/                  what people see (`region.js`: currency and unit by country)
 ```
 
 Tests: `pip install pytest httpx && python -m pytest` (no key needed)

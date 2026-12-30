@@ -98,13 +98,15 @@ function settings() {
   const save = el('button', { class: 'main', type: 'submit' }, 'Save');
   const name = el('input', { required: true, maxlength: '120', value: state.me.name });
   const ai = el('input', { type: 'checkbox', checked: state.me.ai });
+  const language = el('select', {}, state.about.languages.map((l) => el('option', { selected: l === state.me.language }, l)));
   const password = el('input', { type: 'password', required: true, autocomplete: 'current-password' });
   return [
     el('div', { class: 'row between head' }, el('h1', {}, 'Settings'), button('Sign out', async () => { await api('logout', { method: 'POST' }); state.me = null; location.hash = '#/'; show(); })),
-    el('form', { class: 'panel stack', onsubmit: (ev) => { ev.preventDefault(); busy(save, null, error, async () => { state.me = await api('me', { method: 'PUT', json: { name: name.value, ai: ai.checked } }); toast('Saved'); }); } },
+    el('form', { class: 'panel stack', onsubmit: (ev) => { ev.preventDefault(); busy(save, null, error, async () => { state.me = await api('me', { method: 'PUT', json: { name: name.value, ai: ai.checked, language: language.value } }); toast('Saved'); }); } },
       field('Your name or business', name, 'shown on your reports'),
       state.about.ai ? el('label', { class: 'check' }, ai, 'Let AI inspect my photos') : el('p', { class: 'muted' }, 'AI is not set up on this server. You can inspect the photos yourself.'),
       state.about.ai && el('p', { class: 'small muted' }, 'When you start an AI inspection, the photos and the car details are sent to Claude, made by Anthropic. The VIN and number plate you type are left out, but they can be visible in photos.'),
+      state.about.ai && field('The AI writes in', language, 'the rest of the app is in English'),
       error, el('div', {}, save)),
     el('form', { class: 'panel stack', onsubmit: (ev) => {
       ev.preventDefault();

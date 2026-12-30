@@ -7,6 +7,9 @@ from datetime import date
 
 FUELS = {"petrol": "Petrol", "diesel": "Diesel", "hybrid": "Hybrid", "electric": "Electric", "gas": "Gas (LPG or CNG)"}
 GEARBOXES = {"manual": "Manual", "automatic": "Automatic"}
+# What the AI can write in. The PDF font covers these alphabets.
+LANGUAGES = ("English", "Bahasa Indonesia", "Bahasa Melayu", "Čeština", "Dansk", "Deutsch", "Español", "Français", "Hausa", "Italiano", "Kiswahili", "Magyar", "Nederlands", "Norsk", "Polski",
+             "Português", "Română", "Suomi", "Svenska", "Tiếng Việt", "Türkçe", "Yorùbá", "Ελληνικά", "Русский", "Українська")
 KM = {"km": 1, "miles": 1.609344}
 
 # key: (name, how to take it, must have)

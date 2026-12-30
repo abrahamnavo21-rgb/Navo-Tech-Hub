@@ -74,6 +74,16 @@ def test_what_is_sent(me, claude):
     assert "Never crashed" in words and "AB 1234" not in words and "NZE1610012345" not in words
 
 
+def test_the_ai_writes_in_the_chosen_language(me, claude):
+    c = new(me)
+    add(me, c, "front")
+    assert me.put("/api/me", json={"name": "K", "ai": True, "language": "Klingon"}).status_code == 422
+    assert me.put("/api/me", json={"name": "K", "ai": True, "language": "Français"}).json()["language"] == "Français"
+    claude.replies = [answer(1)]
+    inspect(me, c)
+    assert claude.requests[0]["messages"][0]["content"][-1]["text"].endswith("Write in Français.")
+
+
 def test_findings_and_readings(me, claude):
     c = new(me)
     car = complete(me, c)
