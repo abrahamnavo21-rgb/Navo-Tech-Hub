@@ -40,6 +40,10 @@ JavaScript, ready to host for free on GitHub Pages.
   businesses. It tracks when documents expire, prepares employee records, sends renewal
   reminders, and has an AI assistant that reads scans and answers questions. It needs its
   own server and does not run on GitHub Pages: see `staff-desk/README.md`
+- **Navo Idea Lab** (`idea-lab/`): a private planner for AI business ideas. Find problems,
+  score and compare ideas, choose one active project, then plan customers, tools, budget,
+  price, marketing, outreach and weekly tasks. On this site it saves in the visitor's own
+  browser only. Edit the starter ideas, tools and plan in `idea-lab/js/data.js`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
