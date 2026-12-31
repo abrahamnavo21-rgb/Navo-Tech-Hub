@@ -1,0 +1,139 @@
+1
+00:00:00,900 --> 00:00:07,895
+Ask an AI about your own shop's return policy, and it might give you a confident answer that is completely wrong.
+
+2
+00:00:08,245 --> 00:00:11,621
+Here's why that happens, and how grounding and RAG help fix it.
+
+3
+00:00:13,121 --> 00:00:18,236
+A language model learns patterns from a huge amount of text. Then the training stops.
+
+4
+00:00:18,586 --> 00:00:23,040
+It has never seen your private documents, and it doesn't know what changed last week.
+
+5
+00:00:23,390 --> 00:00:27,571
+So when a fact is missing, it can fill the gap with something that just sounds right.
+
+6
+00:00:27,921 --> 00:00:29,476
+That's called a hallucination.
+
+7
+00:00:30,976 --> 00:00:35,998
+Grounding means tying the answer to real sources that the AI can look at right now.
+
+8
+00:00:36,348 --> 00:00:40,075
+Think of a closed book exam, compared with an open book exam.
+
+9
+00:00:40,425 --> 00:00:45,075
+It's the same student. But now the answer comes from the page, and you can check it.
+
+10
+00:00:45,425 --> 00:00:49,767
+Those sources could be your documents, a database, or a live web search.
+
+11
+00:00:51,267 --> 00:00:58,645
+One of the most common ways to ground an AI in your documents is called RAG. That's retrieval augmented generation.
+
+12
+00:00:58,995 --> 00:01:00,669
+Retrieve the right information.
+
+13
+00:01:01,019 --> 00:01:02,449
+Augment the question with it.
+
+14
+00:01:02,799 --> 00:01:04,295
+Then generate the answer.
+
+15
+00:01:05,795 --> 00:01:09,976
+First, there's some preparation. Your documents are split into small chunks.
+
+16
+00:01:10,326 --> 00:01:15,564
+Each chunk is turned into a list of numbers, called an embedding, that captures what it means.
+
+17
+00:01:15,914 --> 00:01:19,971
+Chunks with similar meanings land close together, like neighbours on a map.
+
+18
+00:01:21,471 --> 00:01:26,895
+Step one: retrieval. A customer asks: can I return my headphones after three weeks?
+
+19
+00:01:27,245 --> 00:01:33,692
+The question becomes numbers too, so it gets its own spot on the map. And the system picks up the closest chunks.
+
+20
+00:01:34,042 --> 00:01:42,920
+Notice that the policy never mentions headphones. It says electronics. The search still finds it, because it matches meaning, not just keywords.
+
+21
+00:01:44,420 --> 00:01:47,997
+Step two: augmented. To augment just means to add to.
+
+22
+00:01:48,347 --> 00:01:51,693
+On its own, the question gives the model nothing to go on.
+
+23
+00:01:52,043 --> 00:01:55,657
+So the system adds the chunks it found, right beside the question.
+
+24
+00:01:56,007 --> 00:02:00,197
+Then it adds a simple instruction: answer using only these sources.
+
+25
+00:02:00,547 --> 00:02:06,493
+The customer only typed one line. But the AI receives all of this. That's the augmented prompt.
+
+26
+00:02:07,993 --> 00:02:15,676
+Step three: generation. Now the model reads the augmented prompt, and writes the reply, one small piece at a time.
+
+27
+00:02:16,026 --> 00:02:19,949
+Yes. Electronics can be returned within thirty days, with a receipt.
+
+28
+00:02:20,299 --> 00:02:24,098
+Three weeks is twenty one days, so the headphones are inside the limit.
+
+29
+00:02:24,448 --> 00:02:28,489
+And it points to exactly where each fact came from, so anyone can check.
+
+30
+00:02:29,989 --> 00:02:31,523
+Grounding isn't magic, though.
+
+31
+00:02:31,873 --> 00:02:37,646
+If the documents are out of date, or the search brings back the wrong chunk, the answer can still be wrong.
+
+32
+00:02:37,996 --> 00:02:43,205
+So keep your sources fresh. Ask for citations. And let the AI say, I don't know.
+
+33
+00:02:44,705 --> 00:02:48,995
+So remember: grounding is the goal. Answers tied to real sources.
+
+34
+00:02:49,345 --> 00:02:53,241
+And RAG is one way to get there. Retrieve, augment, generate.
+
+35
+00:02:53,591 --> 00:02:56,997
+Don't just ask the AI to remember. Give it something to read.
