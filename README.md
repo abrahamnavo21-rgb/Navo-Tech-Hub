@@ -42,6 +42,14 @@ JavaScript, ready to host for free on GitHub Pages.
   match video and get player movement, passes, defensive weaknesses, tactical
   mistakes, a training plan and a PDF report. It needs its own server and does not
   run on GitHub Pages: see `match-analyst/README.md`
+- **Navo Staff Desk** (`staff-desk/`): an employee administration assistant for small
+  businesses. It tracks when documents expire, prepares employee records, sends renewal
+  reminders, and has an AI assistant that reads scans and answers questions. It needs its
+  own server and does not run on GitHub Pages: see `staff-desk/README.md`
+- **Navo Farm** (`farm/`): a free crop helper for farmers that works without internet.
+  It checks photos of cassava and corn leaves on the phone, says when it is not sure,
+  and never claims more than it has been tested for. It is **not yet field-tested in
+  Liberia**: see `farm/README.md` for the results and how to run that test
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)

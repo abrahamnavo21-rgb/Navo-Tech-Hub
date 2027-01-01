@@ -1,0 +1,17 @@
+{
+  "region": "Liberia",
+  "rules": {
+    "minPhotos": 150,
+    "minFarms": 10,
+    "maxPerFarm": 5,
+    "minPerProblem": 20,
+    "minTold": 50,
+    "minRight": 0.8,
+    "maxMissed": 0.1
+  },
+  "crops": {
+    "cassava": { "status": "not_tested" },
+    "maize": { "status": "not_tested" },
+    "tomato": { "status": "not_tested" }
+  }
+}

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Navo Farm | Crop helper that works without internet</title>
+<meta name="description" content="Take a photo of a sick cassava, corn or tomato leaf and get careful advice, even without internet. Navo Farm tells you when it is not sure.">
+<meta name="theme-color" content="#0d4a2b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="css/farm.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="#/"><img src="icon.svg" alt="" width="36" height="36">Navo Farm</a>
+  <p id="offline" role="status"></p>
+</header>
+<main id="main" tabindex="-1"><noscript>This app needs JavaScript turned on.</noscript></main>
+<nav aria-label="Main">
+  <a href="#/check">Check</a><a href="#/guide">Guide</a><a href="#/records">My farm</a><a href="#/trust">Trust</a>
+</nav>
+<script src="js/guide.js"></script>
+<script src="js/triage.js"></script>
+<script src="js/store.js"></script>
+<script src="vendor/ort.wasm.min.js"></script>
+<script src="js/vision.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
