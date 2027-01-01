@@ -8,7 +8,7 @@ internet after the first visit, and says so when it is not sure.
 - **My farm**: saved checks with notes and a "look again" date
 - **Ask a person**: call the farmer's own extension officer, or send the photo
 - **Trust**: the test results in plain words
-- **Field test**: lets trained officers measure the app on real farms
+- **Field test**: lets plant disease experts measure the app on real farms
 
 First visit downloads about 6 MB. After that, no data is used. No accounts, no server, no running cost
 (it is part of the GitHub Pages site). Photos stay on the phone.
@@ -53,7 +53,10 @@ One "No" turns the answer into "I am not sure". The rules are in `js/triage.js`.
 
 ## The field test in Liberia
 
-1. A trained person opens **Trust → Open the field test**, decides what the plant has, then takes the photo.
+**The full plan, a letter to CARI and a paper sheet are in [FIELD-TEST.md](FIELD-TEST.md).** In short:
+
+1. A plant disease expert decides what the plant has. Then open **Trust → Open the field test** and take the photo.
+   An extension officer's own answer is saved as practice and does not count.
    The app shows its own answer only afterwards.
 2. They press **Save the test file** and send you the file. It contains the photos and the tester's name.
 3. Join all files: `python farm/training/validate.py file1.json file2.json`

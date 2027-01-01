@@ -342,7 +342,7 @@
       h("h2", {}, "Photos that are not the crop"),
       h("p", {}, `We also showed it other leaves and objects, ${strangers[0]} tries. It wrongly gave an answer ${strangers[1]} times.`),
       h("h2", {}, "Your privacy"), h("p", {}, "Photos and notes stay on this phone. They leave only if you press send."),
-      h("h2", {}, "For extension officers"), h("p", {}, "You can help test the app on real farms."), go("#/trial", "Open the field test"),
+      h("h2", {}, "For extension officers"), h("p", {}, "You can help test the app on real farms, together with a plant disease expert."), go("#/trial", "Open the field test"),
       h("p", { class: "small" }, `Model ${info.version}. Learned from CCMT (Ghana, Mensah and others 2023, CC BY 4.0) and the Makerere University cassava photos (Uganda). Tested with cassava photos from India (Divyanth and others 2021, CC BY 4.0).`));
   }
 
@@ -353,12 +353,12 @@
     const field = (label, el) => h("label", {}, label, el);
     const select = (items, chosen) => h("select", { required: true }, h("option", { value: "" }, "Choose"), items.map(([v, t]) => h("option", { value: v, selected: v === chosen }, t)));
     const expert = h("input", { type: "text", required: true, value: last.expert || "", autocomplete: "off" }), farm = h("input", { type: "text", required: true, value: last.farm || "", autocomplete: "off" });
-    const county = select(COUNTIES.map((c) => [c, c]), last.county), method = select([["eye", "By eye, in the field"], ["lab", "Laboratory test"]], last.method);
+    const county = select(COUNTIES.map((c) => [c, c]), last.county), method = select([["lab", "Laboratory test"], ["two_experts", "Two plant disease experts agree"], ["expert", "One plant disease expert, by eye"], ["officer", "Extension officer, by eye (practice)"]], last.method);
     const crop = select(photoCrops().map((k) => [k, G.crops[k].name]), last.crop), truth = h("select", { required: true });
     const fill = () => truth.replaceChildren(h("option", { value: "" }, "Choose"), ...(crop.value ? [...G.topics.filter((t) => t.crop === crop.value).map((t) => [t.id, t.name]), [crop.value + ".healthy", "Healthy plant"], [crop.value + ".something_else", "Something not in this list"]] : []).map(([v, t]) => h("option", { value: v }, t)));
     crop.addEventListener("change", fill); fill();
     const said = h("div", { "aria-live": "polite" }), form = h("form", { onsubmit: (e) => e.preventDefault() },
-      field("Your name (the expert)", expert), field("Farm code. Use the same code for the same farm", farm), field("County", county), field("How do you know the sickness?", method), field("Crop", crop), field("What does this plant really have?", truth));
+      field("Name of the person who decided what the plant has", expert), field("Farm code. Use the same code for the same farm", farm), field("County", county), field("How do you know the sickness?", method), field("Crop", crop), field("What does this plant really have?", truth));
     const use = async (file) => {
       if (!form.reportValidity()) return;
       said.replaceChildren(h("p", { class: "busy" }, "Looking…"));
@@ -382,12 +382,12 @@
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     };
     show("Field test", back("#/trust", "Can I trust it?"), h("h1", {}, `Field test in ${trust.region}`),
-      h("div", { class: "warn" }, h("p", {}, "Only for people trained to know crop sickness. Decide what the plant has BEFORE you take the photo. The app shows its answer after, so it cannot change your mind. Record each plant once. Keep the photos it got wrong: they matter most.")),
+      h("div", { class: "warn" }, h("p", {}, "Only answers from a plant disease expert or a laboratory count. Others are saved as practice. Decide what the plant has BEFORE you take the photo. The app shows its answer after, so it cannot change your mind. Record each plant once. Keep the photos it got wrong: they matter most.")),
       form, photoButtons(use), said,
       h("h2", {}, "Results on this phone"),
       rows.length ? [h("div", { class: "table" }, h("table", {}, h("tr", {}, ["Crop", "Photos", "Farms", "Right when named", "Sick but missed"].map((x) => h("th", {}, x))),
         photoCrops().map((k) => { const s = T.score(mine, k, trust.rules); return h("tr", {}, h("td", {}, G.crops[k].name), h("td", {}, `${s.photos} of ${trust.rules.minPhotos}`), h("td", {}, `${s.farms} of ${trust.rules.minFarms}`), h("td", {}, `${s.right} of ${s.told}`), h("td", {}, `${s.missed} of ${s.sick}`)); }))),
-        h("p", { class: "small" }, `At most ${trust.rules.maxPerFarm} photos of the same problem count from one farm. Photos sent for the official result are joined with those of other testers.`),
+        h("p", { class: "small" }, `At most ${trust.rules.maxPerFarm} photos of the same problem count from one farm. Practice photos are not counted. Photos sent for the official result are joined with those of other testers.`),
         btn(`Save the test file (${rows.length} photos)`, save, "main"),
         btn("Undo the last photo", async () => { if (confirm("Remove the last photo? Only do this if you chose the wrong plant or sickness, not because the app was wrong.")) { await S.remove("trials", rows[0].id); trial(); } }, "danger")] : h("p", {}, "No photos yet."));
   }

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Field test sheet | Navo Farm</title>
+<style>
+@page { size: A4 landscape; margin: 11mm; }
+body { font: 13px/1.4 system-ui, Roboto, sans-serif; color: #000; margin: 16px; }
+h1 { font-size: 20px; margin: 0 0 4px; } p { margin: 0 0 8px; }
+.top { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 18px; margin: 14px 0; }
+.top span { border-bottom: 1px solid #000; padding-bottom: 2px; min-height: 24px; }
+table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #000; padding: 4px 6px; text-align: left; } td { height: 25px; }
+@media print { body { margin: 0; } button { display: none; } }
+</style></head><body>
+<button onclick="print()">Print this sheet</button>
+<h1>Navo Farm field test: one sheet for each farm</h1>
+<p><b>Write what the plant has BEFORE you take the photo.</b> One plant, one line, one photo. Never change a line after you see the app's answer.</p>
+<p>M = mosaic &nbsp; B = bacterial blight &nbsp; S = brown leaf spot &nbsp; G = green mite &nbsp; H = healthy &nbsp; X = something else</p>
+<div class="top"><span>Date:</span><span>County:</span><span>Farm code:</span><span>Phone model:</span><span>Expert 1:</span><span>Expert 2:</span><span>Variety, if known:</span><span>Farmer said yes: ☐ photo ☐ teaching</span></div>
+<table><thead><tr><th>Plant</th><th>Expert 1</th><th>Expert 2</th><th>Agree?</th><th>Leaf sent to lab (bag number)</th><th>Lab result</th><th>Photo taken</th><th>Notes</th></tr></thead>
+<tbody id="rows"></tbody></table>
+<script>document.getElementById("rows").innerHTML = Array.from({ length: 15 }, (_, i) => `<tr><td>${i + 1}</td>${"<td></td>".repeat(7)}</tr>`).join("");</script>
+</body></html>

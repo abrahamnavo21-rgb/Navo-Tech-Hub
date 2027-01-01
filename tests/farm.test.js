@@ -84,7 +84,7 @@ function field({ farms = 12, each = 15, right = .97, missed = 0 } = {}) {
   for (let f = 0; f < farms; f++) for (let i = 0; i < each; i++) {
     const truth = kinds[i % 3], n = rows.length, ok = (n * 37 % 100) / 100 < right, well = truth === "cassava.healthy";
     const miss = !well && (n * 53 % 100) / 100 < missed;
-    rows.push({ id: "r" + n, at: n, model: MODEL.version, expert: "A", farm: "Bong/" + f, county: "Bong", crop: "cassava", truth,
+    rows.push({ id: "r" + n, at: n, model: MODEL.version, expert: "A", farm: "Bong/" + f, county: "Bong", method: "expert", crop: "cassava", truth,
       level: well || miss ? "no_problem" : "likely", guess: well || miss ? "cassava.healthy" : ok ? truth : "cassava.green_mite" });
   }
   return rows;
@@ -96,15 +96,20 @@ test("a crop passes only with enough farms, photos and right answers", () => {
   assert.strictEqual(s({ farms: 5, each: 60 }), "not_tested", "too few farms, however many photos");
   assert.strictEqual(s({ right: .5 }), "failed");
   assert.strictEqual(s({ missed: .3 }), "failed", "sick plants called healthy");
+  const change = (c) => T.score(field().map((r) => ({ ...r, ...c })), "cassava", TRUST.rules).photos;
+  assert.strictEqual(change({ method: "officer" }), 0, "practice answers do not count");
+  assert.strictEqual(change({ county: "Outside Liberia" }), 0);
+  assert.ok(change({ method: "lab" }) > 0);
 });
 
 test("the official tool gives the same result as the phone", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "farm-"));
   for (const o of [{}, { farms: 5, each: 60 }, { right: .5 }, { missed: .3 }, { farms: 14, each: 21, right: .9, missed: .04 }]) {
-    fs.writeFileSync(path.join(dir, "rows.json"), JSON.stringify(field(o)));
+    const rows = field(o).map((r, i) => (i % 9 ? r : { ...r, method: "officer" }));
+    fs.writeFileSync(path.join(dir, "rows.json"), JSON.stringify(rows));
     const code = `import sys,json;sys.dont_write_bytecode=True;sys.path.insert(0,${JSON.stringify(path.join(FARM, "training"))});import validate as v;print(json.dumps(v.score(json.load(open(sys.argv[1])),'cassava',json.loads(sys.argv[2]))))`;
     const py = JSON.parse(execFileSync("python3", ["-c", code, path.join(dir, "rows.json"), JSON.stringify(TRUST.rules)]));
-    const js = T.score(field(o), "cassava", TRUST.rules);
+    const js = T.score(rows, "cassava", TRUST.rules);
     for (const k of ["status", "photos", "farms", "told", "right", "sick", "missed"]) assert.strictEqual(js[k], py[k], k);
     assert.ok(Math.abs(js.low - py.low) < .001);
   }
@@ -222,10 +227,10 @@ test("an expert's answer is kept before the app shows its own, and a failed crop
   const { page } = await open("#/trial");
   await page.locator("input[type=file]").first().setInputFiles(path.join(PHOTOS, p.file));
   assert.match(await page.textContent("main"), /No photos yet/, "nothing is saved until the form is filled");
-  await page.getByLabel("Your name").fill("Test Expert");
+  await page.getByLabel("Name of the person").fill("Test Expert");
   await page.getByLabel("Farm code").fill("F1");
   await page.getByLabel("County").selectOption("Bong");
-  await page.getByLabel("How do you know").selectOption("eye");
+  await page.getByLabel("How do you know").selectOption("expert");
   await page.getByLabel(/^Crop/).selectOption("cassava");
   await page.getByLabel("What does this plant").selectOption("cassava.mosaic");
   await page.locator("input[type=file]").first().setInputFiles(path.join(PHOTOS, p.file));

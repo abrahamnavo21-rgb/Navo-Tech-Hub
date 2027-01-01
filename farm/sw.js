@@ -2,7 +2,7 @@
    Small files are refreshed when VERSION changes. The two big files are only
    downloaded again when they really change, to save the farmer's data.
    After changing anything in farm/, run:  npm run stamp-farm */
-const VERSION = "5a0fe34c16";
+const VERSION = "a1e1f0380f";
 const SMALL = ["./", "css/farm.css", "js/guide.js", "js/triage.js", "js/store.js", "js/vision.js", "js/app.js", "vendor/ort.wasm.min.js", "vendor/ort-wasm.mjs",
   "model/model.json", "model/validation.json", "manifest.webmanifest", "icon.svg", "icon-192.png"];
 const APP = "navo-farm-" + VERSION, BIG = "navo-farm-big";

@@ -77,9 +77,12 @@
   /* Field test score for one crop. rows: { crop, farm, truth, level, guess }.
      truth is what the expert found: a problem id, "crop.healthy", or "crop.something_else".
      farm/training/validate.py uses the same rules for the official result. */
+  // Only answers from a plant disease expert or a laboratory count, and only from Liberia.
+  // Studies found extension officers often name cassava diseases wrongly, so their answers are practice.
+  const counts = (r) => ["expert", "two_experts", "lab"].includes(r.method) && r.county !== "Outside Liberia";
   function score(rows, crop, rules) {
     const seen = {}, kept = rows.filter((r) => {
-      if (r.crop !== crop) return false;
+      if (r.crop !== crop || !counts(r)) return false;
       const key = r.farm + "|" + r.truth; // many photos of one sick field are not many tests
       seen[key] = (seen[key] || 0) + 1;
       return seen[key] <= rules.maxPerFarm;

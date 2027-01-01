@@ -24,10 +24,15 @@ def believable(good, n):
     return max(0., (mid - w) / d), min(1., (mid + w) / d)
 
 
+def counts(r):
+    """Only answers from a plant disease expert or a laboratory count, and only from Liberia."""
+    return r.get("method") in ("expert", "two_experts", "lab") and r["county"] != "Outside Liberia"
+
+
 def score(rows, crop, rules):
     seen, kept = Counter(), []
     for r in rows:
-        if r["crop"] == crop:
+        if r["crop"] == crop and counts(r):
             seen[r["farm"], r["truth"]] += 1
             if seen[r["farm"], r["truth"]] <= rules["maxPerFarm"]:
                 kept.append(r)
@@ -60,8 +65,8 @@ def read(files, region, version):
         for r in data["rows"]:
             if r["model"] != version:
                 print(f"{f}: skipped a photo tested with another model ({r['model']})")
-            elif r["county"] == "Outside Liberia":
-                print(f"{f}: skipped a photo from outside {region}")
+            elif not counts(r):
+                print(f"{f}: skipped a practice photo (not {region}, or not checked by an expert or laboratory)")
             else:
                 rows[r["id"]] = r  # the same photo sent twice counts once
     return sorted(rows.values(), key=lambda r: r["at"])
