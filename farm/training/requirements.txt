@@ -1,0 +1,8 @@
+numpy
+onnx
+onnxruntime
+pillow
+pyarrow
+timm
+torch
+torchvision

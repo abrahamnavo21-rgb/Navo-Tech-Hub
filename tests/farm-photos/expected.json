@@ -1,0 +1,51 @@
+[
+ {
+  "file": "0-cassava.jpg",
+  "crop": "cassava",
+  "level": "likely",
+  "guess": "cassava.mosaic",
+  "score": 0.988
+ },
+ {
+  "file": "1-cassava.jpg",
+  "crop": "cassava",
+  "level": "unsure",
+  "guess": "cassava.brown_spot",
+  "score": 0.538
+ },
+ {
+  "file": "2-cassava.jpg",
+  "crop": "cassava",
+  "level": "no_problem",
+  "guess": "cassava.healthy",
+  "score": 0.996
+ },
+ {
+  "file": "3-maize.jpg",
+  "crop": "maize",
+  "level": "likely",
+  "guess": "maize.streak_virus",
+  "score": 0.978
+ },
+ {
+  "file": "4-maize.jpg",
+  "crop": "maize",
+  "level": "unsure",
+  "guess": "maize.healthy",
+  "score": 0.71
+ },
+ {
+  "file": "5-cassava.jpg",
+  "crop": "cassava",
+  "level": "wrong_subject",
+  "guess": null,
+  "score": null
+ },
+ {
+  "file": "6-maize.jpg",
+  "crop": "maize",
+  "level": "wrong_subject",
+  "guess": null,
+  "score": null
+ }
+]

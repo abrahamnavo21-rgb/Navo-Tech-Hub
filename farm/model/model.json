@@ -1,0 +1,249 @@
+{
+ "version": "4784cb9211",
+ "bytes": 2637462,
+ "names": [
+  "cassava.bacterial_blight",
+  "cassava.brown_spot",
+  "cassava.green_mite",
+  "cassava.mosaic",
+  "cassava.healthy",
+  "maize.fall_armyworm",
+  "maize.grasshopper",
+  "maize.beetle",
+  "maize.leaf_blight",
+  "maize.leaf_spot",
+  "maize.streak_virus",
+  "maize.healthy",
+  "tomato.leaf_blight",
+  "tomato.leaf_curl",
+  "tomato.septoria",
+  "tomato.wilt",
+  "tomato.healthy",
+  "cassava.something_else",
+  "other"
+ ],
+ "heat": 0.8,
+ "minCrop": 0.6,
+ "lines": {
+  "cassava.bacterial_blight": 0.6,
+  "cassava.brown_spot": 0.69,
+  "cassava.green_mite": 0.6,
+  "cassava.mosaic": 0.6,
+  "cassava.healthy": 0.6,
+  "cassava.something_else": null,
+  "maize.fall_armyworm": null,
+  "maize.grasshopper": 0.6,
+  "maize.beetle": 0.6,
+  "maize.leaf_blight": null,
+  "maize.leaf_spot": null,
+  "maize.streak_virus": 0.81,
+  "maize.healthy": null,
+  "tomato.leaf_blight": null,
+  "tomato.leaf_curl": null,
+  "tomato.septoria": 0.73,
+  "tomato.wilt": null,
+  "tomato.healthy": null
+ },
+ "off": [
+  "tomato"
+ ],
+ "photo": {
+  "dark": 50,
+  "bright": 210,
+  "blurry": 12
+ },
+ "tests": {
+  "ghana": {
+   "cassava": {
+    "photos": 1066,
+    "named": 699,
+    "named_right": 657,
+    "unsure": 171,
+    "sick": 869,
+    "sick_told_no_problem": 4,
+    "healthy": 197,
+    "healthy_told_sick": 0,
+    "right_when_named": 0.94,
+    "right_if_forced_to_answer": 0.898
+   },
+   "maize": {
+    "photos": 756,
+    "named": 356,
+    "named_right": 342,
+    "unsure": 400,
+    "sick": 746,
+    "sick_told_no_problem": 0,
+    "healthy": 10,
+    "healthy_told_sick": 0,
+    "right_when_named": 0.961,
+    "right_if_forced_to_answer": 0.839
+   },
+   "tomato": {
+    "photos": 886,
+    "named": 151,
+    "named_right": 119,
+    "unsure": 735,
+    "sick": 816,
+    "sick_told_no_problem": 0,
+    "healthy": 70,
+    "healthy_told_sick": 0,
+    "right_when_named": 0.788,
+    "right_if_forced_to_answer": 0.586
+   }
+  },
+  "problems": {
+   "cassava.bacterial_blight": {
+    "named": 281,
+    "named_right": 271,
+    "photos": 414
+   },
+   "cassava.brown_spot": {
+    "named": 181,
+    "named_right": 161,
+    "photos": 191
+   },
+   "cassava.green_mite": {
+    "named": 116,
+    "named_right": 109,
+    "photos": 134
+   },
+   "cassava.mosaic": {
+    "named": 121,
+    "named_right": 116,
+    "photos": 130
+   },
+   "cassava.healthy": {
+    "named": 196,
+    "named_right": 192,
+    "photos": 197
+   },
+   "cassava.something_else": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 0
+   },
+   "maize.fall_armyworm": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 38
+   },
+   "maize.grasshopper": {
+    "named": 101,
+    "named_right": 100,
+    "photos": 116
+   },
+   "maize.beetle": {
+    "named": 146,
+    "named_right": 143,
+    "photos": 158
+   },
+   "maize.leaf_blight": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 119
+   },
+   "maize.leaf_spot": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 178
+   },
+   "maize.streak_virus": {
+    "named": 109,
+    "named_right": 99,
+    "photos": 137
+   },
+   "maize.healthy": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 10
+   },
+   "tomato.leaf_blight": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 238
+   },
+   "tomato.leaf_curl": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 64
+   },
+   "tomato.septoria": {
+    "named": 151,
+    "named_right": 119,
+    "photos": 403
+   },
+   "tomato.wilt": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 111
+   },
+   "tomato.healthy": {
+    "named": 0,
+    "named_right": 0,
+    "photos": 70
+   }
+  },
+  "not_a_crop": {
+   "cashew leaves as cassava": {
+    "photos": 300,
+    "wrongly_answered": 2
+   },
+   "cashew leaves as maize": {
+    "photos": 300,
+    "wrongly_answered": 0
+   },
+   "cashew leaves as tomato": {
+    "photos": 300,
+    "wrongly_answered": 0
+   },
+   "bean leaves as cassava": {
+    "photos": 261,
+    "wrongly_answered": 10
+   },
+   "bean leaves as maize": {
+    "photos": 261,
+    "wrongly_answered": 0
+   },
+   "bean leaves as tomato": {
+    "photos": 261,
+    "wrongly_answered": 0
+   },
+   "objects as cassava": {
+    "photos": 500,
+    "wrongly_answered": 0
+   },
+   "objects as maize": {
+    "photos": 500,
+    "wrongly_answered": 25
+   },
+   "objects as tomato": {
+    "photos": 500,
+    "wrongly_answered": 0
+   }
+  },
+  "uganda_cassava": {
+   "photos": 629,
+   "named": 258,
+   "named_right": 241,
+   "unsure": 352,
+   "sick": 589,
+   "sick_told_no_problem": 2,
+   "healthy": 40,
+   "healthy_told_sick": 0,
+   "right_when_named": 0.934,
+   "right_if_forced_to_answer": 0.781
+  },
+  "india_cassava": {
+   "photos": 228,
+   "named": 84,
+   "named_right": 56,
+   "unsure": 101,
+   "sick": 137,
+   "sick_told_no_problem": 0,
+   "healthy": 91,
+   "healthy_told_sick": 1,
+   "right_when_named": 0.667,
+   "right_if_forced_to_answer": 0.601
+  }
+ }
+}
