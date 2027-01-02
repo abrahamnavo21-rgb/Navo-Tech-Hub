@@ -27,10 +27,10 @@ change the agents.** Make the same edit in ElevenLabs.
    If it does not, open the form on formspree.io and turn off **reCAPTCHA** and **Restrict to domain**.
 4. **Connect a phone number.** ElevenLabs accepts numbers from Twilio, Exotel or a SIP trunk. Check that the provider
    can supply a number that suits your callers, and what calls will cost.
-5. **Decide which number clients call.** Urgent calls are transferred to **+231 886 689 494**.
-   **Do not also forward that number to the receptionist**, or a transferred call can come straight back to her.
-   Either advertise the new number as your business line and keep +231 886 689 494 for yourself, or forward
-   +231 886 689 494 and change the transfer number in ElevenLabs to a different phone.
+5. **Advertise the new number.** Clients call the new number. **+231 886 689 494** stays as the private phone
+   that urgent calls ring. Do not forward it to the receptionist, or a transferred call can come straight back to her.
+   When you have the new number, replace the old one in `js/config.js` (the website and the Staff Desk page read
+   it from there) and in the company facts, here and in ElevenLabs.
 
 ## Urgent calls
 Urgent means a client's website, system or email is down, a possible hack or lost data, or a caller who says it
