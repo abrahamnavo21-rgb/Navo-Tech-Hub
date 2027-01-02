@@ -13,6 +13,8 @@ which emails each message to you through the website's Formspree form.
 The live copies are in ElevenLabs. These files are the record: **editing them here does not
 change the agents.** Make the same edit in ElevenLabs.
 
+Open `preview.html` to see three written example calls. It is a preview only and does not connect to the agents.
+
 ## Status
 - Not connected to a phone number yet, so it cannot answer or make real calls.
 - Passed: gives the right Staff Desk price, does not invent opening hours or an address, says it is an AI.
