@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Navo Fees | School fees in small payments, for private schools</title>
+  <meta name="description" content="Navo Fees helps private schools in Liberia split fees into small payments, record cash, MTN MoMo, Orange Money and bank payments, and remind parents kindly. Works on a phone, even offline.">
+  <link rel="canonical" href="https://abrahamnavo21-rgb.github.io/Navo-Tech-Hub/fees/">
+  <meta name="theme-color" content="#0b1020">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="../css/styles.css">
+  <link rel="stylesheet" href="css/fees.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav">
+      <a href="../" class="logo" aria-label="Navo Tech Hub home"><span class="logo-mark" aria-hidden="true">N</span><span class="logo-text">Navo <strong>Fees</strong></span></a>
+      <a href="../#contact" class="btn btn-small">Get help</a>
+    </div>
+  </header>
+
+  <!-- js/app.js fills this in once a school is open. -->
+  <main id="main" class="container">
+    <noscript><p>Navo Fees needs JavaScript. Please turn it on in your browser.</p></noscript>
+    <div id="view"></div>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite"></div>
+  <div id="print" aria-hidden="true"></div>
+
+  <script src="js/ledger.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

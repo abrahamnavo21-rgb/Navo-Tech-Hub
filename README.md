@@ -32,6 +32,12 @@ JavaScript, ready to host for free on GitHub Pages.
   answers, and uses real AI for typed questions once the agent is connected
   (see `ai-agent/README.md`). The WhatsApp and SMS views are previews, not connected to
   those services. Edit names, prices and answers in `assistant/js/data.js`
+- **Navo Fees** (`fees/`): a working tool for private schools. It splits fees into
+  small payments, records cash, MTN MoMo, Orange Money and bank payments (in L$ or
+  US$), stops a transaction number being used twice, and prepares reminders and
+  receipts for WhatsApp or SMS. It works offline. Records are saved only in the
+  school's own browser, so schools must keep backup files. It does not collect
+  money itself: parents pay the school directly and staff record the payment
 - **Navo Match Analyst** (`match-analyst/`): a service for football coaches. Upload a
   match video and get player movement, passes, defensive weaknesses, tactical
   mistakes, a training plan and a PDF report. It needs its own server and does not
