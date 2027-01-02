@@ -16,18 +16,27 @@ change the agents.** Make the same edit in ElevenLabs.
 ## Status
 - Not connected to a phone number yet, so it cannot answer or make real calls.
 - Passed: gives the right Staff Desk price, does not invent opening hours or an address, says it is an AI.
-- Not yet run, because the account had no credits: a full enquiry call, and a "do not call me again" call.
+- Not yet run, because the account had no credits: a full enquiry call, a "do not call me again" call,
+  an urgent call being transferred, and a price question not being transferred.
 - Not yet tested: a real message arriving in the inbox.
 
 ## Before it takes real calls
 1. **Credits.** Add credits in ElevenLabs, or wait for the monthly reset.
-2. **Run the tests.** In ElevenLabs, run the five tests (four on the first agent, one on the second).
+2. **Run the tests.** In ElevenLabs, run the seven tests (six on the first agent, one on the second).
 3. **Talk to it** in the browser from the agent's page. Leave a message and check that the email arrives.
    If it does not, open the form on formspree.io and turn off **reCAPTCHA** and **Restrict to domain**.
 4. **Connect a phone number.** ElevenLabs accepts numbers from Twilio, Exotel or a SIP trunk. Check that the provider
    can supply a number that suits your callers, and what calls will cost.
-5. **Forward your business line.** To keep your current number, ask your mobile network to forward calls
-   to the new number, and ask what forwarding costs.
+5. **Decide which number clients call.** Urgent calls are transferred to **+231 886 689 494**.
+   **Do not also forward that number to the receptionist**, or a transferred call can come straight back to her.
+   Either advertise the new number as your business line and keep +231 886 689 494 for yourself, or forward
+   +231 886 689 494 and change the transfer number in ElevenLabs to a different phone.
+
+## Urgent calls
+Urgent means a client's website, system or email is down, a possible hack or lost data, or a caller who says it
+cannot wait until the next business day. Amara emails you the details first, then transfers the call. The
+transfer runs at any hour, and the phone provider charges for the extra call to your phone. It has not been
+tested, because that needs a connected phone number and credits.
 
 ## Calling clients
 Each call needs two values: `client_name` and `call_reason`. For example: "Martha Kollie" and
