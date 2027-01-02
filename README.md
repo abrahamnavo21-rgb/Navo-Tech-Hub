@@ -47,6 +47,9 @@ JavaScript, ready to host for free on GitHub Pages.
 - **Staff Desk sales page** (`staff/`): sells Navo Staff Desk and offers a free printable
   checklist. Requests arrive through the same Formspree form as the contact form. Change
   prices and add a WhatsApp button in `staff/config.js`
+- **Navo Receptionist** (`receptionist/`): an AI phone receptionist that answers callers, calls
+  clients and emails you their messages. It runs on ElevenLabs and is **not yet connected to a
+  phone number**: see `receptionist/README.md`
 - Contact form: opens the visitor's email app, or sends via Formspree if configured
 - SEO meta tags and a favicon
 - Automated tests (browser tests for the site, unit tests for the AI connector)
