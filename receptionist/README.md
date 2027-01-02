@@ -29,7 +29,7 @@ change the agents.** Make the same edit in ElevenLabs.
    can supply a number that suits your callers, and what calls will cost.
 5. **Advertise the new number.** Clients call the new number. **+231 886 689 494** stays as the private phone
    that urgent calls ring. Do not forward it to the receptionist, or a transferred call can come straight back to her.
-   When you have the new number, replace the old one in `js/config.js` (the website and the Staff Desk page read
+   When you have the new number, replace the old one in `index.html` (line 32) and `js/config.js` (the website and the Staff Desk page read
    it from there) and in the company facts, here and in ElevenLabs.
 
 ## Urgent calls
